@@ -311,7 +311,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       }
       //TODO amo AQ/RL
 
-      val BAD_ADDRESS = insert((Riscv.XLEN.get > Global.MIXED_WIDTH.get).mux(onAddress.RAW_ADDRESS.drop(Global.MIXED_WIDTH.get).asBools.map(_ =/= tpk.ADDRESS_EXTENSION).orR, False))
+      val badAddress = (Riscv.XLEN.get > Global.MIXED_WIDTH.get).mux(onAddress.RAW_ADDRESS.drop(Global.MIXED_WIDTH.get).asBools.map(_ =/= tpk.ADDRESS_EXTENSION).orR, False)
 
       val freezeIt = bus.cmd.isStall || doFence //TODO less combinatorial path
       elp.freezeWhen(freezeIt)
@@ -319,7 +319,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       if(withSpeculativeLoadFlush) when((LOAD || EXECUTE) && onPma.RSP.io && elp.atRiskOfFlush(forkAt)) { skip := True }
       when(tpk.ACCESS_FAULT || onPma.RSP.fault || pmpPort.ACCESS_FAULT || tpk.PAGE_FAULT || tpk.REFILL || tpk.HAZARD) { skip := True }
       if(pp.implementHypervisor) when(!MMU_FAILURE && (stpk.PAGE_FAULT || stpk.ACCESS_FAULT || stpk.REFILL || stpk.HAZARD)) { skip := True }
-      when(onAddress.MISS_ALIGNED || onTrigger.HIT && !BAD_ADDRESS) { skip := True }
+      when(onAddress.MISS_ALIGNED || onTrigger.HIT && !badAddress) { skip := True }
 
       when(isValid && SEL && skip) {
         bypass(Global.TRAP) := True
@@ -348,54 +348,11 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       }
     }
 
-    val onJoin = new joinCtrl.Area {
-      val buffers = List.fill(bufferSize)(new Area {
-        val valid = RegInit(False)
-        val inflight = RegInit(False)
-        val address = Reg(UInt(bus.p.addressWidth bits))
-        val payload = Reg(LsuCachelessRsp(bus.p, false))
-      })
-      cmdInflights := buffers.map(_.inflight).orR
-
-      val busRspWithoutId = LsuCachelessRsp(bus.p, false)
-      busRspWithoutId.assignSomeByName(bus.rsp.payload)
-      when(bus.cmd.fire) {
-        buffers.onSel(bus.cmd.id) { b =>
-          b.inflight := True
-          b.address := bus.cmd.address
-        }
-      }
-      when(bus.rsp.valid){
-        buffers.onSel(bus.rsp.id){b =>
-          b.valid := True
-          b.inflight := False
-          b.payload := busRspWithoutId
-        }
-      }
-      val pop = WITH_RSP && !elp.isFreezed()
-      val rspCounter = Counter(bufferSize, pop)
-      val reader = buffers.reader(rspCounter)
-      val readerValid = reader(_.valid)
-      when(pop) {
-        buffers.onSel(rspCounter)(_.valid := False)
-      }
-
-      val busRspHit = bus.rsp.valid && bus.rsp.id === rspCounter
-      val rspValid = readerValid || busRspHit
-      val rspPayload = readerValid.mux(CombInit(reader(_.payload)), busRspWithoutId)
-      val rspAddress = reader(_.address)
-
-      val SC_MISS = insert(if(withZalrsc) rspPayload.scMiss else False)
-      val READ_DATA = insert(rspPayload.data)
-      elp.freezeWhen(WITH_RSP && !rspValid)
-
-      if(joinAt > forkAt) when(WITH_RSP && !rspValid && forkCtrl(SEL) && (forkCtrl(STORE) || forkCtrl(ATOMIC) || forkCtrl(onPma.RSP).io)) { bus.cmd.valid := False }
-
-      val busError = isValid && SEL && WITH_RSP && rspValid && rspPayload.error
-
+    val onTrap = new joinCtrl.Area {
       // PC RESIZED
       val tvalAddress = Global.expendPc(onAddress.RAW_ADDRESS.resize(Global.MIXED_WIDTH), Global.TVAL_WIDTH)
-      if (Global.TVAL_WIDTH.get > Global.VIRTUAL_WIDTH.get) when (onFork.BAD_ADDRESS) {
+      val badAddress = (Riscv.XLEN.get > Global.MIXED_WIDTH.get).mux(onAddress.RAW_ADDRESS.drop(Global.MIXED_WIDTH.get).asBools.map(_ =/= tpk.ADDRESS_EXTENSION).orR, False)
+      if (Global.TVAL_WIDTH.get > Global.VIRTUAL_WIDTH.get) when (badAddress) {
         tvalAddress(Global.VIRTUAL_WIDTH.get) := !onAddress.RAW_ADDRESS(Global.VIRTUAL_WIDTH.get - 1)
       }
 
@@ -485,25 +442,71 @@ class LsuCachelessPlugin(var layer : LaneLayer,
         trapPort.code := STORE.mux[Bits](CSR.MCAUSE_ENUM.STORE_MISALIGNED, CSR.MCAUSE_ENUM.LOAD_MISALIGNED).andMask(onAddress.MISS_ALIGNED).resized
       }
 
-      when(onTrigger.HIT && !onFork.BAD_ADDRESS) {
+      when(onTrigger.HIT && !badAddress) {
         trapPort.exception := False
         trapPort.code := TrapReason.DEBUG_TRIGGER
         trapPort.tval := onTrigger.HITS.resized
       }
 
-      when(busError) {
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-        trapPort.code(1) setWhen (STORE)
-        bypass(Global.TRAP) := True
-        bypass(Global.COMMIT) := False
-      }
-
-      when(isValid && onFork.SKIP || busError) {
+      when(isValid && onFork.SKIP) {
         trapPort.valid := True
         flushPort.valid := True
       }
+    }
 
+    val onJoin = new joinCtrl.Area {
+      val buffers = List.fill(bufferSize)(new Area {
+        val valid = RegInit(False)
+        val inflight = RegInit(False)
+        val address = Reg(UInt(bus.p.addressWidth bits))
+        val payload = Reg(LsuCachelessRsp(bus.p, false))
+      })
+      cmdInflights := buffers.map(_.inflight).orR
+
+      val busRspWithoutId = LsuCachelessRsp(bus.p, false)
+      busRspWithoutId.assignSomeByName(bus.rsp.payload)
+      when(bus.cmd.fire) {
+        buffers.onSel(bus.cmd.id) { b =>
+          b.inflight := True
+          b.address := bus.cmd.address
+        }
+      }
+      when(bus.rsp.valid){
+        buffers.onSel(bus.rsp.id){b =>
+          b.valid := True
+          b.inflight := False
+          b.payload := busRspWithoutId
+        }
+      }
+      val pop = WITH_RSP && !elp.isFreezed()
+      val rspCounter = Counter(bufferSize, pop)
+      val reader = buffers.reader(rspCounter)
+      val readerValid = reader(_.valid)
+      when(pop) {
+        buffers.onSel(rspCounter)(_.valid := False)
+      }
+
+      val busRspHit = bus.rsp.valid && bus.rsp.id === rspCounter
+      val rspValid = readerValid || busRspHit
+      val rspPayload = readerValid.mux(CombInit(reader(_.payload)), busRspWithoutId)
+      val rspAddress = reader(_.address)
+
+      val SC_MISS = insert(if(withZalrsc) rspPayload.scMiss else False)
+      val READ_DATA = insert(rspPayload.data)
+      elp.freezeWhen(WITH_RSP && !rspValid)
+
+      if(joinAt > forkAt) when(WITH_RSP && !rspValid && forkCtrl(SEL) && (forkCtrl(STORE) || forkCtrl(ATOMIC) || forkCtrl(onPma.RSP).io)) { bus.cmd.valid := False }
+
+      val busError = isValid && SEL && WITH_RSP && rspValid && rspPayload.error
+      when(busError) {
+        trapPort.valid := True
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+        flushPort.valid := True
+        bypass(Global.TRAP) := True
+        bypass(Global.COMMIT) := False
+      }
       assert(!(isValid && isCancel && SEL && STORE && !up(Global.TRAP)), "LsuCachelessPlugin saw unexpected select && STORE && cancel request") //TODO add tpk.IO and along the way)) //TODO add tpk.IO and along the way
       val access = dbusAccesses.nonEmpty generate new Area {
         assert(dbusAccesses.size == 1)
