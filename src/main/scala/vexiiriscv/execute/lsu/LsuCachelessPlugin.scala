@@ -98,7 +98,8 @@ class LsuCachelessPlugin(var layer : LaneLayer,
     atsStorageLock.release()
 
     val trapPort = ts.newTrap(layer.lane.getExecuteAge(joinAt), Execute.LANE_AGE_WIDTH)
-    val flushPort = ss.newFlushPort(layer.lane.getExecuteAge(joinAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
+    val flushPort = ss.newFlushPort(layer.lane.getExecuteAge(forkAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
+    val rspFlushPort = ss.newFlushPort(layer.lane.getExecuteAge(joinAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
     val frontend = new AguFrontend(layer, host)
 
     val MMU_FAILURE = Payload(Bool())
@@ -311,21 +312,126 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       }
       //TODO amo AQ/RL
 
+      // PC RESIZED
+      val tvalAddress = Global.expendPc(onAddress.RAW_ADDRESS.resize(Global.MIXED_WIDTH), Global.TVAL_WIDTH)
       val badAddress = (Riscv.XLEN.get > Global.MIXED_WIDTH.get).mux(onAddress.RAW_ADDRESS.drop(Global.MIXED_WIDTH.get).asBools.map(_ =/= tpk.ADDRESS_EXTENSION).orR, False)
+      if (Global.TVAL_WIDTH.get > Global.VIRTUAL_WIDTH.get) when (badAddress) {
+        tvalAddress(Global.VIRTUAL_WIDTH.get) := !onAddress.RAW_ADDRESS(Global.VIRTUAL_WIDTH.get - 1)
+      }
 
       val freezeIt = bus.cmd.isStall || doFence //TODO less combinatorial path
       elp.freezeWhen(freezeIt)
 
-      if(withSpeculativeLoadFlush) when((LOAD || EXECUTE) && onPma.RSP.io && elp.atRiskOfFlush(forkAt)) { skip := True }
-      when(tpk.ACCESS_FAULT || onPma.RSP.fault || pmpPort.ACCESS_FAULT || tpk.PAGE_FAULT || tpk.REFILL || tpk.HAZARD) { skip := True }
-      if(pp.implementHypervisor) when(!MMU_FAILURE && (stpk.PAGE_FAULT || stpk.ACCESS_FAULT || stpk.REFILL || stpk.HAZARD)) { skip := True }
-      when(onAddress.MISS_ALIGNED || onTrigger.HIT && !badAddress) { skip := True }
+      flushPort.valid := False
+      flushPort.hartId := Global.HART_ID
+      flushPort.uopId := Decode.UOP_ID
+      flushPort.laneAge := Execute.LANE_AGE
+      flushPort.self := False
+
+      //TODO handle case were address isn't in the range of the virtual address ?
+      trapPort.valid :=  False
+      trapPort.hartId := Global.HART_ID
+      trapPort.laneAge := Execute.LANE_AGE
+      trapPort.tval := tvalAddress.asBits
+      trapPort.tval2 := tpk.TRANSLATED.asBits.dropLow(2).resized
+      trapPort.exception.assignDontCare()
+      trapPort.code.assignDontCare()
+      trapPort.arg.allowOverride() := 0
+
+      if(withSpeculativeLoadFlush) when((LOAD || EXECUTE) && onPma.RSP.io && elp.atRiskOfFlush(forkAt)) {
+        skip := True
+        trapPort.exception := False
+        trapPort.code := TrapReason.REDO
+      }
+
+      when(tpk.ACCESS_FAULT || onPma.RSP.fault || pmpPort.ACCESS_FAULT) {
+        skip := True
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+      }
+
+      when(tpk.PAGE_FAULT) {
+        skip := True
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_PAGE_FAULT
+        trapPort.code(1) setWhen(STORE)
+      }
+
+      when(tpk.ACCESS_FAULT) {
+        skip := True
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+      }
+
+      trapPort.arg(0, 2 bits) := (B(EXECUTE) ## B(STORE)).mux(
+        0 -> B(TrapArg.LOAD, 2 bits),
+        1 -> B(TrapArg.STORE, 2 bits),
+        default -> B(TrapArg.FETCH_LSU, 2 bits)
+      )
+      trapPort.arg(2) := GUEST
+      trapPort.arg(3, ats.getStorageIdWidth() bits) := ats.getStorageId(translationStorage)
+      if (pp.implementHypervisor) trapPort.arg(3 + ats.getStorageIdWidth(), sats.getStorageIdWidth() bits) := sats.getStorageId(shadowTranslationStorage)
+
+      when(tpk.REFILL) {
+        skip := True
+        trapPort.exception := False
+        trapPort.code := TrapReason.MMU_REFILL
+      }
+      when(tpk.HAZARD) {
+        skip := True
+        trapPort.exception := False
+        trapPort.code := TrapReason.REDO
+      }
+
+      if(pp.implementHypervisor) when(!MMU_FAILURE) {
+        when(stpk.PAGE_FAULT) {
+          skip := True
+          trapPort.exception := True
+          trapPort.code := CSR.MCAUSE_ENUM.LOAD_GUEST_PAGE_FAULT
+          trapPort.code(1) setWhen (STORE)
+        }
+
+        when(stpk.ACCESS_FAULT) {
+          skip := True
+          trapPort.exception := True
+          trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+          trapPort.code(1) setWhen (STORE)
+        }
+
+        when(stpk.REFILL) {
+          skip := True
+          trapPort.exception := False
+          trapPort.code := TrapReason.SMMU_REFILL
+        }
+
+        when(stpk.HAZARD) {
+          skip := True
+          trapPort.exception := False
+          trapPort.code := TrapReason.REDO
+        }
+      }
+
+      when(onAddress.MISS_ALIGNED) {
+        skip := True
+        trapPort.exception := True
+        trapPort.code := STORE.mux[Bits](CSR.MCAUSE_ENUM.STORE_MISALIGNED, CSR.MCAUSE_ENUM.LOAD_MISALIGNED).andMask(onAddress.MISS_ALIGNED).resized
+      }
+
+      when(onTrigger.HIT && !badAddress) {
+        skip := True
+        trapPort.exception := False
+        trapPort.code := TrapReason.DEBUG_TRIGGER
+        trapPort.tval := onTrigger.HITS.resized
+      }
 
       when(isValid && SEL && skip) {
+        trapPort.valid := !isCancel
+        flushPort.valid := True
         bypass(Global.TRAP) := True
         bypass(Global.COMMIT) := False
       }
-      val SKIP = insert(SEL && skip)
 
       WITH_RSP := bus.cmd.valid || cmdSent
       val access = dbusAccesses.nonEmpty generate new Area {
@@ -345,112 +451,6 @@ class LsuCachelessPlugin(var layer : LaneLayer,
           bus.cmd.io := False
           if(withAtomics) bus.cmd.amoEnable := False
         }
-      }
-    }
-
-    val onTrap = new joinCtrl.Area {
-      // PC RESIZED
-      val tvalAddress = Global.expendPc(onAddress.RAW_ADDRESS.resize(Global.MIXED_WIDTH), Global.TVAL_WIDTH)
-      val badAddress = (Riscv.XLEN.get > Global.MIXED_WIDTH.get).mux(onAddress.RAW_ADDRESS.drop(Global.MIXED_WIDTH.get).asBools.map(_ =/= tpk.ADDRESS_EXTENSION).orR, False)
-      if (Global.TVAL_WIDTH.get > Global.VIRTUAL_WIDTH.get) when (badAddress) {
-        tvalAddress(Global.VIRTUAL_WIDTH.get) := !onAddress.RAW_ADDRESS(Global.VIRTUAL_WIDTH.get - 1)
-      }
-
-      flushPort.valid := False
-      flushPort.hartId := Global.HART_ID
-      flushPort.uopId := Decode.UOP_ID
-      flushPort.laneAge := Execute.LANE_AGE
-      flushPort.self := False
-
-      //TODO handle case were address isn't in the range of the virtual address ?
-      trapPort.valid :=  False
-      trapPort.hartId := Global.HART_ID
-      trapPort.laneAge := Execute.LANE_AGE
-      trapPort.tval := tvalAddress.asBits
-      trapPort.tval2 := tpk.TRANSLATED.asBits.dropLow(2).resized
-      trapPort.exception.assignDontCare()
-      trapPort.code.assignDontCare()
-      trapPort.arg.allowOverride() := 0
-
-      if(withSpeculativeLoadFlush) when(onFork.SKIP) {
-        trapPort.exception := False
-        trapPort.code := TrapReason.REDO
-      }
-
-      when(tpk.ACCESS_FAULT || onPma.RSP.fault || pmpPort.ACCESS_FAULT) {
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-        trapPort.code(1) setWhen (STORE)
-      }
-
-      when(tpk.PAGE_FAULT) {
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_PAGE_FAULT
-        trapPort.code(1) setWhen(STORE)
-      }
-
-      when(tpk.ACCESS_FAULT) {
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-        trapPort.code(1) setWhen (STORE)
-      }
-
-      trapPort.arg(0, 2 bits) := (B(EXECUTE) ## B(STORE)).mux(
-        0 -> B(TrapArg.LOAD, 2 bits),
-        1 -> B(TrapArg.STORE, 2 bits),
-        default -> B(TrapArg.FETCH_LSU, 2 bits)
-      )
-      trapPort.arg(2) := GUEST
-      trapPort.arg(3, ats.getStorageIdWidth() bits) := ats.getStorageId(translationStorage)
-      if (pp.implementHypervisor) trapPort.arg(3 + ats.getStorageIdWidth(), sats.getStorageIdWidth() bits) := sats.getStorageId(shadowTranslationStorage)
-
-      when(tpk.REFILL) {
-        trapPort.exception := False
-        trapPort.code := TrapReason.MMU_REFILL
-      }
-      when(tpk.HAZARD) {
-        trapPort.exception := False
-        trapPort.code := TrapReason.REDO
-      }
-
-      if(pp.implementHypervisor) when(!MMU_FAILURE) {
-        when(stpk.PAGE_FAULT) {
-          trapPort.exception := True
-          trapPort.code := CSR.MCAUSE_ENUM.LOAD_GUEST_PAGE_FAULT
-          trapPort.code(1) setWhen (STORE)
-        }
-
-        when(stpk.ACCESS_FAULT) {
-          trapPort.exception := True
-          trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-          trapPort.code(1) setWhen (STORE)
-        }
-
-        when(stpk.REFILL) {
-          trapPort.exception := False
-          trapPort.code := TrapReason.SMMU_REFILL
-        }
-
-        when(stpk.HAZARD) {
-          trapPort.exception := False
-          trapPort.code := TrapReason.REDO
-        }
-      }
-
-      when(onAddress.MISS_ALIGNED) {
-        trapPort.exception := True
-        trapPort.code := STORE.mux[Bits](CSR.MCAUSE_ENUM.STORE_MISALIGNED, CSR.MCAUSE_ENUM.LOAD_MISALIGNED).andMask(onAddress.MISS_ALIGNED).resized
-      }
-
-      when(onTrigger.HIT && !badAddress) {
-        trapPort.exception := False
-        trapPort.code := TrapReason.DEBUG_TRIGGER
-        trapPort.tval := onTrigger.HITS.resized
-      }
-
-      when(isValid && onFork.SKIP) {
-        trapPort.valid := True
-        flushPort.valid := True
       }
     }
 
@@ -495,15 +495,22 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       val READ_DATA = insert(rspPayload.data)
       elp.freezeWhen(WITH_RSP && !rspValid)
 
-      if(joinAt > forkAt) when(WITH_RSP && !rspValid && forkCtrl(SEL) && (forkCtrl(STORE) || forkCtrl(ATOMIC) || forkCtrl(onPma.RSP).io)) { bus.cmd.valid := False }
+      if(joinAt > forkAt) when(WITH_RSP && !rspValid) { bus.cmd.valid := False }
 
-      val busError = isValid && SEL && WITH_RSP && rspValid && rspPayload.error
-      when(busError) {
+      rspFlushPort.valid := isValid && SEL && WITH_RSP && rspValid && rspPayload.error
+      rspFlushPort.hartId := Global.HART_ID
+      rspFlushPort.uopId := Decode.UOP_ID
+      rspFlushPort.laneAge := Execute.LANE_AGE
+      rspFlushPort.self := False
+      when(rspFlushPort.valid) {
         trapPort.valid := True
+        trapPort.hartId := Global.HART_ID
+        trapPort.laneAge := Execute.LANE_AGE
         trapPort.exception := True
         trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
         trapPort.code(1) setWhen (STORE)
-        flushPort.valid := True
+        trapPort.tval := Global.expendPc(onAddress.RAW_ADDRESS.resize(Global.MIXED_WIDTH), Global.TVAL_WIDTH).asBits
+        trapPort.arg(2) := GUEST
         bypass(Global.TRAP) := True
         bypass(Global.COMMIT) := False
       }
