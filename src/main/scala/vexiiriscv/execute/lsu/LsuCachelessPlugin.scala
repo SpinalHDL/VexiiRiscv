@@ -97,8 +97,9 @@ class LsuCachelessPlugin(var layer : LaneLayer,
     val shadowTranslationStorage = sats.newStorage(translationStorageParameter, PerformanceCounterService.DCACHE_TLB_CYCLES)
     atsStorageLock.release()
 
-    val trapPort = ts.newTrap(layer.lane.getExecuteAge(forkAt), Execute.LANE_AGE_WIDTH)
+    val trapPort = ts.newTrap(layer.lane.getExecuteAge(joinAt), Execute.LANE_AGE_WIDTH)
     val flushPort = ss.newFlushPort(layer.lane.getExecuteAge(forkAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
+    val rspFlushPort = ss.newFlushPort(layer.lane.getExecuteAge(joinAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
     val frontend = new AguFrontend(layer, host)
 
     val MMU_FAILURE = Payload(Bool())
@@ -119,7 +120,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
         case None =>
       }
 
-      op.mayFlushUpTo(forkAt) // Page fault / trap
+      op.mayFlushUpTo(joinAt) // Page fault / trap
       withSpeculativeLoadFlush match {
         case true =>
         case false => op.dontFlushFrom(forkAt + 1)
@@ -134,7 +135,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
 
     for(store <- frontend.writingMem ++ amos) {
       val op = layer(store)
-      op.mayFlushUpTo(forkAt)
+      op.mayFlushUpTo(joinAt)
       op.addRsSpec(RS2, 0)
       op.dontFlushFrom(forkAt+1)
     }
@@ -426,7 +427,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       }
 
       when(isValid && SEL && skip) {
-        trapPort.valid := True
+        trapPort.valid := !isCancel
         flushPort.valid := True
         bypass(Global.TRAP) := True
         bypass(Global.COMMIT) := False
@@ -493,6 +494,26 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       val SC_MISS = insert(if(withZalrsc) rspPayload.scMiss else False)
       val READ_DATA = insert(rspPayload.data)
       elp.freezeWhen(WITH_RSP && !rspValid)
+
+      if(joinAt > forkAt) when(WITH_RSP && !rspValid) { bus.cmd.valid := False }
+
+      rspFlushPort.valid := isValid && SEL && WITH_RSP && rspValid && rspPayload.error
+      rspFlushPort.hartId := Global.HART_ID
+      rspFlushPort.uopId := Decode.UOP_ID
+      rspFlushPort.laneAge := Execute.LANE_AGE
+      rspFlushPort.self := False
+      when(rspFlushPort.valid) {
+        trapPort.valid := True
+        trapPort.hartId := Global.HART_ID
+        trapPort.laneAge := Execute.LANE_AGE
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+        trapPort.tval := Global.expendPc(onAddress.RAW_ADDRESS.resize(Global.MIXED_WIDTH), Global.TVAL_WIDTH).asBits
+        trapPort.arg(2) := GUEST
+        bypass(Global.TRAP) := True
+        bypass(Global.COMMIT) := False
+      }
       assert(!(isValid && isCancel && SEL && STORE && !up(Global.TRAP)), "LsuCachelessPlugin saw unexpected select && STORE && cancel request") //TODO add tpk.IO and along the way)) //TODO add tpk.IO and along the way
       val access = dbusAccesses.nonEmpty generate new Area {
         assert(dbusAccesses.size == 1)
