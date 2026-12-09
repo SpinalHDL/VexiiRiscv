@@ -587,6 +587,7 @@ class ParamSimple() {
     if(extension.withUser) privParam.withUser = true
     if(extension.withSstc) privParam.withSSTC = true
     if(extension.withRdTime) privParam.withRdTime = true
+    if(extension.withSmaia) privParam.withSmaia = true
     if(extension.withSsaia) privParam.withSsaia = true
     if(extension.withRvc) withAlignerBuffer = true
   }
@@ -1299,7 +1300,7 @@ class ParamSimple() {
       withShlcofideleg        = extension.withShlcofideleg
     )
     plugins += new CsrAccessPlugin(early0, writeBackKey =  if(lanes == 1) "lane0" else "lane1")
-    if(extension.withIndirectCsr) plugins += new IndirectCsrPlugin(extension.withSscsrind, privParam.withHypervisor && extension.withSscsrind, extension.withSmaia, extension.withSsaia)
+    if(extension.withIndirectCsr) plugins += new IndirectCsrPlugin(extension.withSscsrind, privParam.withHypervisor && extension.withSscsrind)
     if(privParam.withImsic) plugins += new ImsicPlugin(privParam)
     plugins += new PrivilegedPlugin(privParam, withHartIdInput.mux(null, hartId until hartId+hartCount))
     plugins += new TrapPlugin(trapAt = intWritebackAt, recordHtinst = recordHtinst)

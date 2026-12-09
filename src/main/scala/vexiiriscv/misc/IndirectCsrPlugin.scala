@@ -40,7 +40,7 @@ case class IndirectCsrApi(p: IndirectCsrApiParameters) extends Area {
   for (ireg <- iregIds) api.allowCsr(CsrCondFilter(ireg, False), True)
 }
 
-class IndirectCsrPlugin(val withSupervisor : Boolean, val withHypervisor : Boolean, val withSmaia : Boolean = false, val withSsaia : Boolean = false) extends FiberPlugin {
+class IndirectCsrPlugin(val withSupervisor : Boolean, val withHypervisor : Boolean) extends FiberPlugin {
   val logic = during setup new Area {
     val cap = host[CsrAccessPlugin]
     val buildBefore = retains(cap.csrLock)
@@ -67,14 +67,6 @@ class IndirectCsrPlugin(val withSupervisor : Boolean, val withHypervisor : Boole
         iselectId = CSR.VSISELECT,
         iregIds = Seq(CSR.VSIREG, CSR.VSIREG2, CSR.VSIREG3, CSR.VSIREG4, CSR.VSIREG5, CSR.VSIREG6)
       ))
-
-      // AIA major interrupt priorities (iprio array), implemented as read-only zeros.
-      // When XLEN = 64, only the even-numbered iprio registers exist.
-      def iprioFilter(indirect: IndirectCsrApi, ireg: Int) = indirect.csrRangeFilter((IndirectCSR.iprio0, IndirectCSR.iprio15), ireg, if (XLEN.get == 64) !indirect.iselect(0) else True)
-      val mIprio = withSmaia generate iprioFilter(m, CSR.MIREG)
-      val sIprio = (withSupervisor && withSsaia) generate iprioFilter(s, CSR.SIREG)
-      if (withSmaia) api.allowCsr(mIprio, True)
-      if (withSupervisor && withSsaia) api.allowCsr(sIprio, True)
     }
 
     buildBefore.release()
