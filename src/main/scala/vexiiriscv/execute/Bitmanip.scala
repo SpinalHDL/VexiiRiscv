@@ -47,10 +47,9 @@ object ZbPlugin {
       new ZbsPlugin(layer, executeAt, executeAt, formatAt)
     )
 
-    if(exts.withZbkb) plugins ++= List(
-      new ZbkbPackPlugin(layer, executeAt, formatAt),
-      new ZbkbBitReversePlugin(layer, formatAt),
-    )
+    if(exts.withZbkb) plugins += new ZbkbBitReversePlugin(layer, formatAt)
+
+    if(exts.withZbb || exts.withZbkb) plugins += new ZbkbPackPlugin(layer, executeAt, formatAt)
 
     if(exts.withZbkb && xlen == 32) plugins += new ZbkbInterleavePlugin(layer, formatAt)
 
@@ -183,7 +182,7 @@ class ZbbCountPlugin(val layer: LaneLayer,
     val count = new el.Execute(executeAt) {
       val rs1 = up(el(IntRegFile, RS1)).asBits
       val countWidth = log2Up(Riscv.XLEN.get + 1)
-      
+
       val clzFull = CountLeadingZeroes(rs1)
       val ctzFull = CountTrailingZeroes(rs1)
       val popFull = CountOne(rs1)
@@ -355,9 +354,6 @@ class ZbbExtendPlugin(val layer: LaneLayer,
     add(RvZbx.SEXTH).srcs(SRC1.RF)
     ifp.signExtend(wb, layer(RvZbx.SEXTH), 16)
 
-    val zeroExtend = if(Riscv.XLEN.get == 32) { RvZbx.ZEXTH_32 } else { RvZbx.ZEXTH_64 }
-    add(zeroExtend).srcs(SRC1.RF)
-    ifp.zeroExtend(wb, layer(zeroExtend), 16)
     uopRetainer.release()
 
     val format = new el.Execute(formatAt) {
