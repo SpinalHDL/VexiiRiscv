@@ -1181,6 +1181,7 @@ class ParamSimple() {
       executeAt=0,
       formatAt=0
     )
+    if (extension.withZicond) plugins += new ConditionalZeroPlugin(early0, executeAt = 0, wbAt = 0)
 
     lsuBus match {
       case LsuBusEnum.native =>
@@ -1336,6 +1337,7 @@ class ParamSimple() {
         executeAt=lateAluAt,
         formatAt=lateAluAt
       )
+      if (extension.withZicond) plugins += new ConditionalZeroPlugin(late0, executeAt = lateAluAt, wbAt = lateAluAt)
     }
 
     plugins += new WriteBackPlugin(lane0, IntRegFile, writeAt = withLateAlu.mux(lateAluAt, intWritebackAt), allowBypassFrom = allowBypassFrom)
@@ -1358,6 +1360,7 @@ class ParamSimple() {
         executeAt=0,
         formatAt=0
       )
+      if (extension.withZicond) plugins += new ConditionalZeroPlugin(early1, executeAt = 0, wbAt = 0)
 
       // Late ALU in the Second execution pipeline
       if(withLateAlu) {
@@ -1373,6 +1376,7 @@ class ParamSimple() {
           executeAt=lateAluAt,
           formatAt=lateAluAt
         )
+        if (extension.withZicond) plugins += new ConditionalZeroPlugin(late1, executeAt = lateAluAt, wbAt = lateAluAt)
       }
 //      if (withMul) {
 //        plugins += new MulPlugin(early1)

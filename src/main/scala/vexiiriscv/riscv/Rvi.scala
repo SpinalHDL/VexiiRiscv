@@ -162,6 +162,10 @@ object Rvi extends AreaObject {
   val CBM_FLUSH          = TypeCmb(M"000000000010_-----_010_00000_0001111")
   val CBM_INVALIDATE     = TypeCmb(M"000000000000_-----_010_00000_0001111")
 
+  // Zicond
+  val CZERO_EQZ          = TypeR(M"0000111----------101-----0110011")
+  val CZERO_NEZ          = TypeR(M"0000111----------111-----0110011")
+
   // Zifencei
   val FENCE_I            = TypeNone(M"-----------------001-----0001111")
 
