@@ -14,6 +14,7 @@ import scala.collection.mutable
 object Rvi extends AreaObject {
   import IntRegFile._
 
+  // RVI
   val ADD                = TypeR(M"0000000----------000-----0110011")
   val SUB                = TypeR(M"0100000----------000-----0110011")
   val SLL                = TypeR(M"0000000----------001-----0110011")
@@ -25,7 +26,6 @@ object Rvi extends AreaObject {
   val OR                 = TypeR(M"0000000----------110-----0110011")
   val AND                = TypeR(M"0000000----------111-----0110011")
 
-
   val ADDI               = TypeI(M"-----------------000-----0010011")
   val SLLI               = TypeI(M"000000-----------001-----0010011")
   val SLTI               = TypeI(M"-----------------010-----0010011")
@@ -34,6 +34,7 @@ object Rvi extends AreaObject {
   val SRLI               = TypeI(M"000000-----------101-----0010011")
   val SRAI               = TypeI(M"010000-----------101-----0010011")
   val ORI_FULL           = TypeI(M"-----------------110-----0010011")
+  val ANDI               = TypeI(M"-----------------111-----0010011")
   def ORI(withLsuPrefetch : Boolean) : SingleDecoding = {
     if(!withLsuPrefetch) return ORI_FULL
     TypeI(List(
@@ -49,12 +50,6 @@ object Rvi extends AreaObject {
     ))
   }
 
-  val PREFETCH_R = TypeCmoPrefetch(M"-------00001-----110000000010011")
-  val PREFETCH_W = TypeCmoPrefetch(M"-------00011-----110000000010011")
-
-  val ANDI               = TypeI(M"-----------------111-----0010011")
-
-
   val ADDW               = TypeR(M"0000000----------000-----0111011")
   val SUBW               = TypeR(M"0100000----------000-----0111011")
   val ADDIW              = TypeI(M"-----------------000-----0011011")
@@ -66,9 +61,12 @@ object Rvi extends AreaObject {
   val SRLIW               = TypeI(M"0000000----------101-----0011011")
   val SRAIW               = TypeI(M"0100000----------101-----0011011")
 
+  val EBREAK             = TypeNone(M"00000000000100000000000001110011")
+  val ECALL              = TypeNone(M"00000000000000000000000001110011")
+  val FENCE              = TypeNone(M"-----------------000-----0001111")
+
   val LUI   = TypeU(M"-------------------------0110111")
   val AUIPC = TypeUPC(M"-------------------------0010111")
-
 
   val BEQ  =  TypeB(M"-----------------000-----1100011")
   val BNE  =  TypeB(M"-----------------001-----1100011")
@@ -78,8 +76,6 @@ object Rvi extends AreaObject {
   val BGEU =  TypeB(M"-----------------111-----1100011")
   val JALR =  TypeI(M"-----------------000-----1100111")
   val JAL  =  TypeJ(M"-------------------------1101111")
-
-
 
   val LB                 = TypeILQ(M"-----------------000-----0000011")
   val LH                 = TypeILQ(M"-----------------001-----0000011")
@@ -94,15 +90,12 @@ object Rvi extends AreaObject {
   val SW                 = TypeSSQ(M"-----------------010-----0100011")
   val SD                 = TypeSSQ(M"-----------------011-----0100011")
 
+  // A
   val LRW                = TypeILQ(M"00010--00000-----010-----0101111")
   val SCW                = TypeASQ(M"00011------------010-----0101111")
 
   val LRD                = TypeILQ(M"00010--00000-----011-----0101111")
   val SCD                = TypeASQ(M"00011------------011-----0101111")
-
-  val CBM_CLEAN          = TypeCmb(M"000000000001_-----_010_00000_0001111")
-  val CBM_FLUSH          = TypeCmb(M"000000000010_-----_010_00000_0001111")
-  val CBM_INVALIDATE     = TypeCmb(M"000000000000_-----_010_00000_0001111")
 
   val AMOSWAPW           = TypeASQ(M"00001------------010-----0101111")
   val AMOADDW            = TypeASQ(M"00000------------010-----0101111")
@@ -114,7 +107,6 @@ object Rvi extends AreaObject {
   val AMOMINUW           = TypeASQ(M"11000------------010-----0101111")
   val AMOMAXUW           = TypeASQ(M"11100------------010-----0101111")
 
-
   val AMOSWAPD           = TypeASQ(M"00001------------011-----0101111")
   val AMOADDD            = TypeASQ(M"00000------------011-----0101111")
   val AMOXORD            = TypeASQ(M"00100------------011-----0101111")
@@ -125,11 +117,11 @@ object Rvi extends AreaObject {
   val AMOMINUD           = TypeASQ(M"11000------------011-----0101111")
   val AMOMAXUD           = TypeASQ(M"11100------------011-----0101111")
 
+  // M
   val MUL                = TypeR(M"0000001----------000-----0110011")
   val MULH               = TypeR(M"0000001----------001-----0110011")
   val MULHSU             = TypeR(M"0000001----------010-----0110011")
   val MULHU              = TypeR(M"0000001----------011-----0110011")
-
 
   val DIV                = TypeR(M"0000001----------100-----0110011")
   val DIVU               = TypeR(M"0000001----------101-----0110011")
@@ -142,6 +134,18 @@ object Rvi extends AreaObject {
   val REMW               = TypeR(M"0000001----------110-----0111011")
   val REMUW              = TypeR(M"0000001----------111-----0111011")
 
+  // S
+  val SFENCE_VMA         = TypeRS(M"0001001----------000000001110011")
+  val SRET               = TypeNone(M"00010000001000000000000001110011")
+
+  // N (EOL)
+  val URET               = TypeNone(M"00000000001000000000000001110011")
+
+  // Sm
+  val MRET               = TypeNone(M"00110000001000000000000001110011")
+  val WFI                = TypeNone(M"00010000010100000000000001110011")
+
+  // Zicsr
   val CSRRW              = TypeI (M"-----------------001-----1110011")
   val CSRRS              = TypeI (M"-----------------010-----1110011")
   val CSRRC              = TypeI (M"-----------------011-----1110011")
@@ -149,21 +153,20 @@ object Rvi extends AreaObject {
   val CSRRSI             = TypeIC(M"-----------------110-----1110011")
   val CSRRCI             = TypeIC(M"-----------------111-----1110011")
 
-  val EBREAK             = TypeNone(M"00000000000100000000000001110011")
-  val ECALL              = TypeNone(M"00000000000000000000000001110011")
-  val MRET               = TypeNone(M"00110000001000000000000001110011")
-  val SRET               = TypeNone(M"00010000001000000000000001110011")
-  val URET               = TypeNone(M"00000000001000000000000001110011")
-  val FENCEI             = TypeNone(M"00000000000000000001000000001111")
-  val WFI                = TypeNone(M"00010000010100000000000001110011")
+  // Zicbop
+  val PREFETCH_R         = TypeCmoPrefetch(M"-------00001-----110000000010011")
+  val PREFETCH_W         = TypeCmoPrefetch(M"-------00011-----110000000010011")
 
-  val FENCE              = TypeNone(M"-----------------000-----0001111")
+  // Zicbom
+  val CBM_CLEAN          = TypeCmb(M"000000000001_-----_010_00000_0001111")
+  val CBM_FLUSH          = TypeCmb(M"000000000010_-----_010_00000_0001111")
+  val CBM_INVALIDATE     = TypeCmb(M"000000000000_-----_010_00000_0001111")
+
+  // Zifencei
   val FENCE_I            = TypeNone(M"-----------------001-----0001111")
-  val SFENCE_VMA         = TypeRS(M"0001001----------000000001110011")
 
+  // XSpinalXXX
   val FLUSH_DATA         = TypeNone(M"-------00000-----101-----0001111")
-
-  val ZKN_AES            = TypeR(M"--10--1----------000-----0110011")
 
   case class LoadSpec(width: Int, signed: Boolean)
   val loadSpec = mutable.LinkedHashMap[MicroOp, LoadSpec]()
