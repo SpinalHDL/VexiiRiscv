@@ -56,6 +56,8 @@ class PmpPlugin(val p : PmpParam) extends FiberPlugin with PmpService{
 
   override def getPmpNum(): Int = p.pmpSize
 
+  override def getPmpGranularity(): Int = p.granularity
+
   assert(isPow2(granularity))
   val granularityWidth = log2Up(granularity)
 

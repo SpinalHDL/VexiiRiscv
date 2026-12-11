@@ -1,6 +1,7 @@
 package vexiiriscv.test
 
 import rvls.spinal.{TraceBackend, TraceIo}
+import rvls.jni.RvlsCpuConfig
 import spinal.core._
 import spinal.core.sim._
 import spinal.lib.bus.misc.SizeMapping
@@ -237,24 +238,22 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
 
     def add(tracer: TraceBackend): Unit = {
       for (hartId <- hartsIds) {
-        val csrp = cpu.host.get[PrivilegedPlugin] match {
+        val config = new RvlsCpuConfig()
+
+        config.priv = cpu.host.get[PrivilegedPlugin] match {
           case Some(x) => "M" + x.p.withSupervisor.mux("S", "") + x.p.withUser.mux("U", "")
           case None => "M"
         }
         val riscvPlugin = cpu.host[RiscvPlugin]
-        val isa = s"RV${xlen}${ExtensionManager.getIsaStr(riscvPlugin.isa)}"
+        config.isa = s"RV${xlen}${ExtensionManager.getIsaStr(riscvPlugin.isa)}"
+        config.physWidth = get(Global.PHYSICAL_WIDTH)
+        config.pmpNum = cpu.host.get[PmpService].map(_.getPmpNum).getOrElse(0)
+        config.pmpGranularity = cpu.host.get[PmpService].map(_.getPmpGranularity).getOrElse(0)
+        config.triggerCount = cpu.host.get[PrivilegedPlugin].map(_.p.debugTriggers).getOrElse(0)
+        config.asidWidth = cpu.host.get[MmuPlugin].map(_.asidWidth).getOrElse(0)
+        config.vmidWidth = cpu.host.get[MmuCtrlPlugin].map(_.p.vmidWidth).getOrElse(0)
         tracer.newCpuMemoryView(hartId, 16, 1 << Decode.STORE_ID_WIDTH)
-        tracer.newCpu(
-          hartId = hartId,
-          isa = isa,
-          priv = csrp,
-          physWidth = get(Global.PHYSICAL_WIDTH),
-          pmpNum = cpu.host.get[PmpService].map(_.getPmpNum).getOrElse(0),
-          triggerCount = cpu.host.get[PrivilegedPlugin].map(_.p.debugTriggers).getOrElse(0),
-          asidWidth = cpu.host.get[MmuPlugin].map(_.asidWidth).getOrElse(0),
-          vmidWidth = cpu.host.get[MmuCtrlPlugin].map(_.p.vmidWidth).getOrElse(0),
-          memoryViewId = hartId
-        )
+        tracer.newCpu(hartId = hartId, config = config, memoryViewId = hartId)
         val pc = if(xlen == 32) 0x80000000l else 0x80000000l
         tracer.setPc(hartId, pc)
       }
