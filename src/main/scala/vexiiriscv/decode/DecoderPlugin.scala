@@ -159,8 +159,9 @@ class DecoderPlugin(var decodeAt : Int) extends FiberPlugin with DecoderService 
     val predictionSpec = new Area {
       val branchKeys = List(Rvi.BEQ, Rvi.BNE, Rvi.BLT, Rvi.BGE, Rvi.BLTU, Rvi.BGEU).flatMap(_.keysMasked)
       val jalKeys = List(Rvi.JAL, Rvi.JALR).flatMap(_.keysMasked)
+      val zibiKeys = List(Rvi.BEQI, Rvi.BNEI).flatMap(_.keysMasked)
       val any = new DecodingSpec(Bool()).setDefault(Masked.zero)
-      any.addNeeds(branchKeys ++ jalKeys, Masked.one)
+      any.addNeeds(branchKeys ++ jalKeys ++ Riscv.RVZibi.get.mux(zibiKeys, List()), Masked.one)
     }
 
     val laneLogic = for(laneId <- 0 until Decode.LANES) yield new decodeCtrl.LaneArea(laneId) {

@@ -9,6 +9,7 @@ object Riscv extends AreaObject {
   val FLEN = blocking[Int]
   val LSLEN = blocking[Int]
   val RVC, RVM, RVE, RVD, RVF, RVA, RVB, RVQ, RVH = blocking[Boolean]
+  val RVZibi = blocking[Boolean]
   val RVZaamo, RVZalrsc = blocking[Boolean]
   val RVZba, RVZbb, RVZbc, RVZbs = blocking[Boolean]
   val RVZfa, RVZfh, RVZfbfmin = blocking[Boolean]

@@ -41,6 +41,7 @@ object SrcKeys extends AreaObject {
     val RF = new Src2Keys
     val I  = new Src2Keys
     val S  = new Src2Keys
+    val BI = new Src2Keys
     val PC = new Src2Keys
   }
 }
@@ -136,6 +137,7 @@ class SrcPlugin(val layer : LaneLayer,
         case sk.SRC2.RF => src2ToEnum(sk.SRC2.RF) -> S(get(RS2))
         case sk.SRC2.I  => src2ToEnum(sk.SRC2.I ) -> imm.i_sext
         case sk.SRC2.S  => src2ToEnum(sk.SRC2.S ) -> imm.s_sext
+        case sk.SRC2.BI => src2ToEnum(sk.SRC2.BI) -> imm.imm5
         case sk.SRC2.PC => src2ToEnum(sk.SRC2.PC) -> Global.expendPc(this(Global.PC), Riscv.XLEN).asSInt
       })
     }

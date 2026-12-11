@@ -28,6 +28,7 @@ class RiscvPlugin(var xlen : Int,
     if(Riscv.RVZalrsc.isEmpty) Riscv.RVZalrsc.set(has("zalrsc"))
     if(Riscv.RVA.isEmpty) Riscv.RVA.set(has("a"))
     if(Riscv.RVB.isEmpty) Riscv.RVB.set(has("zba", "zbb", "zbs"))
+    if(Riscv.RVZibi.isEmpty) Riscv.RVZibi.set(has("zibi"))
     if(Riscv.RVZba.isEmpty) Riscv.RVZba.set(has("zba"))
     if(Riscv.RVZbb.isEmpty) Riscv.RVZbb.set(has("zbb"))
     if(Riscv.RVZbc.isEmpty) Riscv.RVZbc.set(has("zbc"))

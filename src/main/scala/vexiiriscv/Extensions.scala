@@ -87,6 +87,7 @@ object ExtensionList {
     E("u").version(1, 13).ignored,
 
     /* Z* extensions */
+    E("zibi"),
     E("zicbom"),
     E("zicond"),
     E("zicsr").version(2, 0),

@@ -126,9 +126,14 @@ class BranchPlugin(val layer : LaneLayer,
     add(Rvi.BGE ).decode(BRANCH_CTRL -> BranchCtrlEnum.B   ).srcs(SRC1.RF, SRC2.RF, Op.LESS  )
     add(Rvi.BLTU).decode(BRANCH_CTRL -> BranchCtrlEnum.B   ).srcs(SRC1.RF, SRC2.RF, Op.LESS_U)
     add(Rvi.BGEU).decode(BRANCH_CTRL -> BranchCtrlEnum.B   ).srcs(SRC1.RF, SRC2.RF, Op.LESS_U)
+    if (Riscv.RVZibi.get) {
+      add(Rvi.BNEI).decode(BRANCH_CTRL -> BranchCtrlEnum.B   ).srcs(SRC1.RF, SRC2.BI)
+      add(Rvi.BEQI).decode(BRANCH_CTRL -> BranchCtrlEnum.B   ).srcs(SRC1.RF, SRC2.BI)
+    }
 
     val jList = List(Rvi.JAL) ++ withJalr.option(Rvi.JALR)
-    val bList = List(Rvi.BEQ, Rvi.BNE, Rvi.BLT, Rvi.BGE, Rvi.BLTU, Rvi.BGEU)
+    val bList = mutable.ArrayBuffer(Rvi.BEQ, Rvi.BNE, Rvi.BLT, Rvi.BGE, Rvi.BLTU, Rvi.BGEU)
+    if (Riscv.RVZibi.get) bList ++= Seq(Rvi.BNEI, Rvi.BEQI)
 
     val wb = wbp.createPort(wbAt)
     for(j <- jList; spec = layer(j)) {
@@ -176,8 +181,8 @@ class BranchPlugin(val layer : LaneLayer,
         BranchCtrlEnum.JALR -> True,
         BranchCtrlEnum.JAL -> True,
         BranchCtrlEnum.B -> UOP(14 downto 12).mux[Bool](
-          B"000" ->  alu.EQ,
-          B"001" -> !alu.EQ,
+          M"0-0" ->  alu.EQ,
+          M"0-1" -> !alu.EQ,
           M"1-1" -> !srcp.LESS,
           default -> srcp.LESS
         )

@@ -145,6 +145,10 @@ object Rvi extends AreaObject {
   val MRET               = TypeNone(M"00110000001000000000000001110011")
   val WFI                = TypeNone(M"00010000010100000000000001110011")
 
+  // Zibi
+  val BEQI               = TypeBI(M"-----------------010-----1100011")
+  val BNEI               = TypeBI(M"-----------------011-----1100011")
+
   // Zicsr
   val CSRRW              = TypeI (M"-----------------001-----1110011")
   val CSRRS              = TypeI (M"-----------------010-----1110011")

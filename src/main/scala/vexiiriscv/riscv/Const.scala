@@ -67,6 +67,12 @@ case class IMM(instruction  : Bits) extends Area{
   def s_sext = S(s).resize(Riscv.XLEN)
   def b_sext = S(b ## False).resize(Riscv.XLEN)
   def j_sext = S(j ## False).resize(Riscv.XLEN)
+
+  // For zibi immediate only
+  def imm5: SInt = {
+    val imm = instruction(Const.rs2Range)
+    Mux(imm.orR, imm.resize(Riscv.XLEN), B(Riscv.XLEN.get bits, default -> True)).asSInt
+  }
 }
 
 object PrivilegeMode {
