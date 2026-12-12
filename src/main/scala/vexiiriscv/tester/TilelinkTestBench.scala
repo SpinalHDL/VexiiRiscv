@@ -19,9 +19,9 @@ import spinal.lib.com.uart.TilelinkUartFiber
 import spinal.lib.com.uart.sim.{UartDecoder, UartEncoder}
 import spinal.lib.cpu.riscv.RiscvHart
 import spinal.lib.cpu.riscv.debug.{DebugModuleFiber, DebugModuleSocFiber}
+import spinal.lib.cpu.riscv.interrupt.{TilelinkClintFiber, TilelinkPlicFiber}
 import spinal.lib.eda.bench.Rtl
-import spinal.lib.misc.{Elf, PathTracer, TilelinkClintFiber}
-import spinal.lib.misc.plic.TilelinkPlicFiber
+import spinal.lib.misc.{Elf, PathTracer}
 import spinal.lib.misc.test.DualSimTracer
 import spinal.lib.sim.SparseMemory
 import spinal.lib.system.tag.PMA

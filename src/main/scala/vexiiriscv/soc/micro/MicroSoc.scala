@@ -10,8 +10,8 @@ import spinal.lib.bus.tilelink.fabric.Node
 import spinal.lib.com.spi.ddr.{SpiXdrMasterCtrl, SpiXdrParameter}
 import spinal.lib.com.spi.xdr.TilelinkSpiXdrMasterFiber
 import spinal.lib.com.uart.TilelinkUartFiber
-import spinal.lib.misc.{Elf, TilelinkClintFiber}
-import spinal.lib.misc.plic.TilelinkPlicFiber
+import spinal.lib.cpu.riscv.interrupt.{TilelinkClintFiber, TilelinkPlicFiber}
+import spinal.lib.misc.Elf
 import spinal.lib.system.tag.MemoryConnection
 import vexiiriscv.execute.cfu.{CfuPlugin, CfuTest}
 import vexiiriscv.soc.TilelinkVexiiRiscvFiber

@@ -20,11 +20,11 @@ import spinal.lib.bus.tilelink.fabric.Node
 import spinal.lib.com.eth.sg.{MacSgFiber, MacSgFiberSpec, MacSgParam}
 import spinal.lib.com.jtag.sim.JtagRemote
 import spinal.lib.cpu.riscv.debug.{DebugModuleFiber, DebugModuleSocFiber}
+import spinal.lib.cpu.riscv.interrupt.{TilelinkClintFiber, TilelinkPlicFiber}
 import spinal.lib.eda.bench.{Bench, Rtl}
 import spinal.lib.graphic.YcbcrConfig
 import spinal.lib.graphic.vga.{TilelinkVgaCtrlFiber, TilelinkVgaCtrlSpec, Vga, VgaRgbToYcbcr, VgaYcbcrPix2}
-import spinal.lib.misc.{Elf, PathTracer, TilelinkClintFiber}
-import spinal.lib.misc.plic.TilelinkPlicFiber
+import spinal.lib.misc.{Elf, PathTracer}
 import spinal.lib.misc.test.DualSimTracer
 import spinal.lib.sim.SparseMemory
 import spinal.lib.{AnalysisUtils, Delay, Flow, ResetCtrlFiber, StreamPipe, master, memPimped, slave, traversableOncePimped}
