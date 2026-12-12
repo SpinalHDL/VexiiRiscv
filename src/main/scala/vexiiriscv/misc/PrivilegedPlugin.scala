@@ -325,6 +325,9 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           bus.commit := pending && commited && !tp.api.harts(hartId).fsmBusy
         }
 
+        // CSRs 0x7B0-0x7BF (dcsr, dpc and the debug module data CSR) are only accessible in Debug Mode
+        api.allowCsr(CsrListFilter(List(CSR.DCSR, CSR.DPC, DebugModule.CSR_DATA)), debugMode)
+
         val dpc = crs.readWriteRam(CSR.DPC)
         cap.onWrite(CSR.DPC, false) {
           cap.bus.write.bits(0, log2Up(Fetch.SLICE_BYTES) bits) := 0
