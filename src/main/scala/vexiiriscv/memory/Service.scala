@@ -206,6 +206,7 @@ trait PmpService extends Area {
                     portSpec: Any,
                     storageSpec: Any): PmpRsp
   def getPmpNum() : Int
+  def getPmpGranularity(): Int
 }
 
 class PmpRsp extends Area{
