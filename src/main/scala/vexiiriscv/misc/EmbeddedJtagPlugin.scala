@@ -37,7 +37,7 @@ class EmbeddedRiscvJtag(var p : DebugTransportModuleParameter,
     val onDebugCd = debugCd on new Area {
       val dm = DebugModule(
         DebugModuleParameter(
-          version = p.version + 1,
+          version = DebugModuleParameter.specVersion1_0,
           harts = 1,
           progBufSize = 2,
           datacount = (XLEN.get max FLEN.get) / 32,
