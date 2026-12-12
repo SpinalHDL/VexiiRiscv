@@ -333,6 +333,8 @@ object InterruptInfo {
 }
 
 object IndirectCSR{
+  val iprio0      = 0x30
+  val iprio15     = 0x3F
   val eidelivery  = 0x70
   val eithreshold = 0x72
   val eip0        = 0x80

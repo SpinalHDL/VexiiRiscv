@@ -587,6 +587,7 @@ class ParamSimple() {
     if(extension.withUser) privParam.withUser = true
     if(extension.withSstc) privParam.withSSTC = true
     if(extension.withRdTime) privParam.withRdTime = true
+    if(extension.withSmaia) privParam.withSmaia = true
     if(extension.withSsaia) privParam.withSsaia = true
     if(extension.withRvc) withAlignerBuffer = true
   }
