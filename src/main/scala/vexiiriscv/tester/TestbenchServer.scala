@@ -89,14 +89,18 @@ object TestBenchServer extends App{
   simConfig.withConfig(SpinalConfig(dontCareGenAsZero = true)) //TODO dontCareGenAsZero = true required as verilator isn't deterministic on that :())
 
   val param = new ParamSimple()
+  var cpuCount = 1
   val serverOptions = new TestBenchServerOptions()
   assert(new scopt.OptionParser[Unit]("TestBenchServer") {
     help("help").text("prints this usage text")
+    opt[Int]("cpu-count") action { (value, _) => cpuCount = value }
     serverOptions.addOptions(this)
     param.addOptions(this)
   }.parse(args, ()).nonEmpty)
 
-  val compiled = simConfig.compile(TestBench.makeDut(param, 1))
+  if(cpuCount > 1 && param.lsuL1Enable) param.lsuL1Coherency = true
+
+  val compiled = simConfig.compile(TestBench.makeDut(param, cpuCount))
   val serverSocket = TestBenchServerSocket.open(serverOptions.address)
   Runtime.getRuntime.addShutdownHook(new Thread("testbench-server-cleanup") {
     override def run() = serverSocket.close()
