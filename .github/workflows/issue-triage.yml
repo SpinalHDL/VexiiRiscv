@@ -1,0 +1,31 @@
+name: Issue triage
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: issue-triage-${{ github.event.issue.user.id }}
+  queue: max
+
+jobs:
+  triage:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the current issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/.github/scripts/issue_triage.py?ref=$GITHUB_SHA" \
+            > "$RUNNER_TEMP/issue_triage.py"; then
+            echo 'Cannot load triage. Check the default branch and contents permission.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python3 -I "$RUNNER_TEMP/issue_triage.py"

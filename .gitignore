@@ -2,6 +2,14 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
+.*
+!.gitignore
+!.gitmodules
+!.jvmopts
+!.mill-version
+!.github/
+!.agents/
+
 *.class
 *.log
 *.bak
@@ -67,3 +75,11 @@ tmp/
 
 vnc_done
 docker_xfce4.lop
+
+# Github
+!/.github/workflows/[!.]*.yaml
+
+# Local LLM tool configuration
+AGENTS.override.md
+CLAUDE.local.md
+opencode.jsonc

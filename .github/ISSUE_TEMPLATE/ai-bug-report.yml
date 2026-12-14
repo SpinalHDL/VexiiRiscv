@@ -1,0 +1,88 @@
+name: AI scan report
+description: Report related findings from a deliberate AI search for unknown defects.
+title: "[AI scan] "
+labels: [ai-scan]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read the [AI policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md)
+        and [report guide](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-scan-report.md).
+        Name the subsystem or mechanism and the observation in the title.
+        Keep at most three scan reports open at a time.
+        Check with maintainers before including more than five findings in a report.
+        An incomplete **Human review declaration** closes the report on opening, editing or reopening.
+        For a failure during use, choose [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml).
+  - type: textarea
+    id: assessment
+    attributes:
+      label: Human assessment
+      description: |
+        In your own words, what did you check for each finding? What remains
+        uncertain, what is new and why should maintainers investigate?
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Describe the shared mechanism, impact and limits in a few sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: overview
+    attributes:
+      label: Finding overview
+      description: Add one table row per finding.
+      placeholder: |
+        | ID | Mechanism | Conditions | Observation | Evidence | Prior work |
+        | --- | --- | --- | --- | --- | --- |
+    validations:
+      required: true
+  - type: textarea
+    id: disclosure
+    attributes:
+      label: AI disclosure
+      description: List tools, visible models and versions, assisted steps, scope and gaps. Use undisclosed for hidden details.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and commands
+      description: Give commits, edits, configuration, tools, build and run commands and active checks once.
+    validations:
+      required: true
+  - type: textarea
+    id: history
+    attributes:
+      label: Upstream review
+      description: Give dates, repositories, terms, full history coverage and results per finding. Link related records.
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: |
+        Repeat for F1, F2 and so on. Choose Reproduced, Model Discrepancy,
+        Formal Counterexample or Needs Verification for each finding.
+      placeholder: |
+        #### F1 — Mechanism (evidence class)
+        Rule and applicability, configuration changes and reachable path.
+        Expected and actual or predicted results, first difference.
+        Inputs, commands, verdict, evidence links and remaining gaps.
+    validations:
+      required: true
+  - type: checkboxes
+    id: review
+    attributes:
+      label: Human review declaration
+      description: Complete all three declarations yourself.
+      options:
+        - label: I reviewed each finding's evidence and limitations.
+          required: true
+        - label: I checked for duplicates, known limitations and tradeoffs, then grouped related findings.
+          required: true
+        - label: I can explain each finding independently. I am filing this report myself and will follow up.
+          required: true
