@@ -669,7 +669,7 @@ class MmuPlugin(var spec : MmuSpec,
         val shadowReadError = load.rsp.error(1)
         val leafAccessFault = load.levelToPhysicalAddress(levelId).drop(physicalWidth) =/= 0 //levelToPhysicalAddress is used to emit fault when the final translated address it outside the range of the physical addresses
         val pageFault = !shadowReadError && !pteReadError && pteFault
-        val permissionFault = permCheck.rsp.page_fault
+        val permissionFault = load.leaf && permCheck.rsp.page_fault
         val accessFault = pteReadError || (!pteFault && !permissionFault && leafAccessFault)
         val guestFault = shadowReadError && !pteReadError
         val translationFault = pteFault || leafAccessFault
