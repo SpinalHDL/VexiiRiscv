@@ -1,0 +1,10 @@
+# Only publish the portable skill guides. Local preferences and tools stay private.
+*
+!/.gitignore
+!/skills/
+!/skills/vexiiriscv-mill-build-and-test/
+!/skills/vexiiriscv-naxsoftware-baremetal-build/
+!/skills/vexiiriscv-spec-lookup/
+!/skills/vexiiriscv-issue-lookup/
+!/skills/vexiiriscv-isa-conformance-review/
+!/skills/*/SKILL.md
