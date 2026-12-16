@@ -23,6 +23,7 @@ object Global extends AreaRoot {
   val PHYSICAL_WIDTH   = blocking[Int]
   val MIXED_WIDTH      = blocking[Int]
   val VIRTUAL_WIDTH    = blocking[Int]
+  val MIDDLE_WIDTH     = blocking[Int]
   val PC_WIDTH         = blocking[Int]
   val TVAL_WIDTH       = blocking[Int]
   val HART_COUNT       = blocking[Int]

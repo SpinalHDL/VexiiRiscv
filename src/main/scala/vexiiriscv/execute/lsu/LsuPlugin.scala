@@ -604,7 +604,7 @@ class LsuPlugin(var layer : LaneLayer,
     val tpk = onAddress0.translationPort.keys
 
     val onAddress1 = new elp.Execute(addressAt+1) {
-      l1.PHYSICAL_ADDRESS := tpk.TRANSLATED
+      l1.PHYSICAL_ADDRESS := tpk.TRANSLATED.resized
 
       val LOAD_MMU = insert(LOAD || CLEAN || INVALIDATE)
       val request = AddressTranslationReq(

@@ -174,7 +174,7 @@ class TranslatedDBusAccessPlugin(val withPtwTlb: Boolean = false) extends FiberP
               trsp.error(0) := tlbPort.rsp.accessFault
               goto(IDLE)
             } otherwise {
-              address := tlbPort.rsp.translated
+              address := tlbPort.rsp.translated.resized
               goto(CMD)
             }
           }
@@ -208,7 +208,7 @@ class TranslatedDBusAccessPlugin(val withPtwTlb: Boolean = false) extends FiberP
         CMD whenIsActive {
           when(cacheRefill === 0 && !cacheRefillAny) {
             cmd.valid     := True
-            cmd.address   := address
+            cmd.address   := address.resized
             cmd.size      := size
             when (cmd.ready) {
               goto(RSP)

@@ -98,6 +98,7 @@ class MmuCtrlPlugin(val p: MmuCtrlParameters, supportSatpMode: Boolean, supportH
 
     Global.PHYSICAL_WIDTH.set(physicalWidth)
     Global.VIRTUAL_WIDTH.set(satpSpec.virtualWidth)
+    Global.MIDDLE_WIDTH.set(physicalWidth max priv.implementHypervisor.option(satpSpec.guestPhysicalWidth).getOrElse(0))
     Global.MIXED_WIDTH.set(Riscv.XLEN.get min (Global.VIRTUAL_WIDTH.get + 1))
     Global.TVAL_WIDTH.set(Global.MIXED_WIDTH)
     Global.PC_WIDTH.set(Global.TVAL_WIDTH)
@@ -135,7 +136,7 @@ class MmuCtrlPlugin(val p: MmuCtrlParameters, supportSatpMode: Boolean, supportH
     val vsatp = priv.implementHypervisor generate new csr.Csr(CSR.VSATP) {
       val mode = Reg(Bits(satp.modeWidth bits)) init(0)
       val asid = Reg(Bits(asidWidth bits)) init(0)
-      val ppn =  Reg(UInt(satp.ppnWidth bits))  init(0)
+      val ppn =  Reg(UInt(satpSpec.guestPhysicalWidth - 12 bits))  init(0)
 
       if (satpSpec.satpMode != 0) readWrite(satp.modeOffset -> mode, satp.asidOffset -> asid, 0 -> ppn)
 

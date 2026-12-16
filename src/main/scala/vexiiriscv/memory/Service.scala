@@ -49,7 +49,7 @@ case class AddressTranslationRefillCmd(storageWidth : Int) extends Bundle{
   val permission = AddressTranslationRefillCmdPerm()
 }
 
-case class AddressTranslationRefillRsp() extends Bundle{
+case class AddressTranslationRefillRsp(physicalWidth: Int) extends Bundle{
   val pageFault, accessFault, guestFault = Bool()
 
   val bypass = Bool()
@@ -64,11 +64,11 @@ case class AddressTranslationRefillRsp() extends Bundle{
   val hx  = Bool()
 
   val pte = new Bundle{
-    val ppn =  UInt(PHYSICAL_WIDTH - 12 bits)
+    val ppn =  UInt(physicalWidth - 12 bits)
     val flags = MmuEntryFlags()
   }
 
-  val address = UInt(PHYSICAL_WIDTH bits)
+  val address = UInt(MIDDLE_WIDTH bits)
 
   val level = UInt(2 bits)
 }
@@ -76,9 +76,9 @@ case class AddressTranslationRefillRsp() extends Bundle{
 /**
  * Interface used by the TrapPlugin to ask the MMU's page walker to do work
  */
-case class AddressTranslationRefill(storageWidth : Int) extends Bundle{
+case class AddressTranslationRefill(storageWidth : Int, physicalWidth: Int) extends Bundle{
   val cmd = Stream(AddressTranslationRefillCmd(storageWidth))
-  val rsp = Stream(AddressTranslationRefillRsp())
+  val rsp = Stream(AddressTranslationRefillRsp(physicalWidth))
 
   cmd.payload.setName("bits")
   rsp.payload.setName("bits")
@@ -126,6 +126,7 @@ trait AddressTranslationService extends Area {
   def getStorageIdWidth() : Int
   def getSignExtension(kind : AddressTranslationPortUsage, rawAddress : UInt) : Bool
   def getInvalidationPortParam : AddressTranslationInvalidationParam
+  def getPhysicalWidth: Int
 
   val regionRetainer = Retainer()
 
@@ -141,7 +142,7 @@ trait AddressTranslationService extends Area {
                            storageSpec: Any): AddressTranslationAccess
 
   val refillPorts = ArrayBuffer[AddressTranslationRefill]()
-  def newRefillPort() = refillPorts.addRet(AddressTranslationRefill(getStorageIdWidth()))
+  def newRefillPort() = refillPorts.addRet(AddressTranslationRefill(getStorageIdWidth(), getPhysicalWidth))
 
   val invalidationPorts = ArrayBuffer[AddressTranslationInvalidation]()
   def newInvalidationPort() = invalidationPorts.addRet(AddressTranslationInvalidation(getInvalidationPortParam))
@@ -156,16 +157,16 @@ case class AddressTranslationReq(
   FORCE_PHYSICAL: Payload[Bool]
 )
 
-class AddressTranslationRsp(s : AddressTranslationService, val wayCount : Int) extends Area {
+class AddressTranslationRsp(s : AddressTranslationService, val physicalWidth: Int, val wayCount : Int) extends Area {
   val keys = new Area {
     // setName("MMU")
-    val TRANSLATED = Payload(PHYSICAL_ADDRESS)
+    val TRANSLATED = Payload(UInt(physicalWidth bits))
     val HAZARD = Payload(Bool())
     val REFILL = Payload(Bool())
     val PAGE_FAULT = Payload(Bool())
     val ACCESS_FAULT = Payload(Bool())
     val WAYS_OH  = Payload(Bits(wayCount bits))
-    val WAYS_PHYSICAL  = Payload(Vec.fill(wayCount)(PHYSICAL_ADDRESS()))
+    val WAYS_PHYSICAL  = Payload(Vec.fill(wayCount)(UInt(physicalWidth bits)))
     val BYPASS_TRANSLATION = Payload(Bool())
     val ADDRESS_EXTENSION = Payload(Bool())
   }
@@ -245,18 +246,18 @@ case class DBusAccessRsp(refillCount : Int) extends Bundle {
  * Two-stage translation abstract
  */
 trait TranslatedDBusAccessService{
-  def newDBusAccess(requestGuest: Boolean) : TranslatedDBusAccess = dbusAccesses.addRet(new TranslatedDBusAccess(requestGuest))
+  def newDBusAccess(requestGuest: Boolean, physicalWidth: Int) : TranslatedDBusAccess = dbusAccesses.addRet(new TranslatedDBusAccess(requestGuest, physicalWidth))
   val dbusAccesses = ArrayBuffer[TranslatedDBusAccess]()
   val accessRetainer = Retainer()
 }
 
-case class TranslatedDBusAccess(requestGuest : Boolean) extends Bundle {
-  val cmd = Stream(TranslatedDBusAccessCmd(requestGuest))
+case class TranslatedDBusAccess(requestGuest : Boolean, physicalWidth: Int) extends Bundle {
+  val cmd = Stream(TranslatedDBusAccessCmd(requestGuest, physicalWidth))
   val rsp = Flow(TranslatedDBusAccessRsp())
 }
 
-case class TranslatedDBusAccessCmd(requestGuest : Boolean) extends Bundle {
-  val address = Global.PHYSICAL_ADDRESS()
+case class TranslatedDBusAccessCmd(requestGuest : Boolean, physicalWidth: Int) extends Bundle {
+  val address = UInt(physicalWidth bits)
   val guest = requestGuest generate Bool()
   val size = UInt(2 bits)
 }

@@ -22,6 +22,8 @@ class ShadowMmuPlugin(var spec : MmuSpec,
                       var vmidWidth : Int) extends GenericMmuPlugin{
   override def isShadowMmu : Boolean = true
 
+  override def getPhysicalWidth: Int = physicalWidth
+
   /* Second stage is always zero-extended */
   def getSignExtension(kind: AddressTranslationPortUsage, rawAddress: UInt) = False
 
@@ -47,7 +49,7 @@ class ShadowMmuPlugin(var spec : MmuSpec,
 
     awaitBuild()
 
-    val accessBus = access.newDBusAccess(false)
+    val accessBus = access.newDBusAccess(false, physicalWidth)
 
     accessLock.release()
 
@@ -220,7 +222,7 @@ class ShadowMmuPlugin(var spec : MmuSpec,
         refillPorts.map(_.rsp).foreach { o =>
           o.bypass      := True
           o.pageFault   := False
-          o.accessFault := False
+          o.accessFault := virtual.drop(physicalWidth) =/= 0
           o.pf          := False
           o.ae_ptw      := False
           o.ae_final    := False

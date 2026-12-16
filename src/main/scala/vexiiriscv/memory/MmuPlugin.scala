@@ -175,7 +175,11 @@ abstract class GenericMmuPlugin extends FiberPlugin with AddressTranslationServi
         usage       = usage,
         pp          = pp,
         ss          = ss,
-        rsp         = new AddressTranslationRsp(this /*, stages(pp.rspAt)*/, ss.p.levels.map(_.ways).sum)
+        rsp         = new AddressTranslationRsp(
+          s             = this /*, stages(pp.rspAt)*/,
+          physicalWidth = getPhysicalWidth,
+          wayCount      = ss.p.levels.map(_.ways).sum
+        ),
       )
     ).rsp
   }
@@ -248,6 +252,8 @@ class MmuPlugin(var spec : MmuSpec,
                 var withGuestSfenceCheck : Boolean) extends GenericMmuPlugin{
   def withGlobalCheck = asidWidth > 0
 
+  override def getPhysicalWidth: Int = MIDDLE_WIDTH.get
+
   override def isShadowMmu : Boolean = false
 
   val api = during build new Area{
@@ -284,11 +290,17 @@ class MmuPlugin(var spec : MmuSpec,
     assert(VIRTUAL_WIDTH.get == XLEN.get || XLEN.get > VIRTUAL_WIDTH.get && VIRTUAL_WIDTH.get >= physicalWidth)
     assert(PC_WIDTH.get <= (VIRTUAL_WIDTH.get + 1) && PC_WIDTH.get >= VIRTUAL_WIDTH.get)
 
-    val accessBus = access.newDBusAccess(priv.implementHypervisor)
+    val accessBus = access.newDBusAccess(priv.implementHypervisor, MIDDLE_WIDTH)
 
     accessLock.release()
 
-    def physCap(range : Range) = (range.high min physicalWidth-1) downto range.low
+    def physCap(range : Range) = (range.high min MIDDLE_WIDTH-1) downto range.low
+
+    def physRangeCheck(address: UInt, guest: Bool) = {
+      val normal = address.drop(physicalWidth) =/= 0
+      val virtual = address.drop(MIDDLE_WIDTH) =/= 0
+      guest.mux(virtual, normal)
+    }
 
     assert(HART_COUNT.get == 1)
 
@@ -311,7 +323,7 @@ class MmuPlugin(var spec : MmuSpec,
       checkGlobal = withGlobalCheck,
       checkGuest  = priv.implementHypervisor
     )
-    val storages = for(ss <- storageSpecs) yield new MmuTlbStorage(spec, physicalWidth, tlbGenerateParam, ss)
+    val storages = for(ss <- storageSpecs) yield new MmuTlbStorage(spec, MIDDLE_WIDTH, tlbGenerateParam, ss)
 
     assert(HART_COUNT.get == 1)
     val isMachine = priv.getPrivilege(0) === PrivilegeMode.M
@@ -448,7 +460,7 @@ class MmuPlugin(var spec : MmuSpec,
           REFILL        := False
           TRANSLATED    := ps.req.PRE_ADDRESS.resized
           PAGE_FAULT    := False
-          ACCESS_FAULT  := ps.req.PRE_ADDRESS.drop(physicalWidth) =/= 0
+          ACCESS_FAULT  := physRangeCheck(ps.req.PRE_ADDRESS, isGuestAccess)
         }
 
 
@@ -514,7 +526,7 @@ class MmuPlugin(var spec : MmuSpec,
       })
 
       val load = new Area{
-        val address = Reg(UInt(PHYSICAL_WIDTH bits))
+        val address = Reg(UInt(MIDDLE_WIDTH bits))
 
         def cmd = accessBus.cmd
         val rspUnbuffered = accessBus.rsp
@@ -536,7 +548,7 @@ class MmuPlugin(var spec : MmuSpec,
                         reservedFault
         val levelToPhysicalAddress = List.fill(spec.levels.size)(UInt(spec.physicalWidth bits))
         val levelException = List.fill(spec.levels.size)(False)
-        val nextLevelBase = U(0, PHYSICAL_WIDTH bits)
+        val nextLevelBase = U(0, MIDDLE_WIDTH bits)
         for((level, id) <- spec.levels.zipWithIndex) {
           nextLevelBase(physCap(level.physicalRange)) := readed(level.entryRange).asUInt.resized
           levelToPhysicalAddress(id) := 0
@@ -608,7 +620,7 @@ class MmuPlugin(var spec : MmuSpec,
         val pteFault = load.exception || (load.leaf && load.levelException(levelId)) || (levelId == 0).mux(!load.leaf, False)
         val pteReadError = load.rsp.error(0)
         val shadowReadError = load.rsp.error(1)
-        val leafAccessFault = load.levelToPhysicalAddress(levelId).drop(physicalWidth) =/= 0 //levelToPhysicalAddress is used to emit fault when the final translated address it outside the range of the physical addresses
+        val leafAccessFault = physRangeCheck(load.levelToPhysicalAddress(levelId), isTwoStage) //levelToPhysicalAddress is used to emit fault when the final translated address it outside the range of the physical addresses
         val pageFault = !shadowReadError && !pteReadError && pteFault
         val permissionFault = load.leaf && permCheck.rsp.page_fault
         val accessFault = pteReadError || (!pteFault && !permissionFault && leafAccessFault)

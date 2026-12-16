@@ -27,6 +27,8 @@ class StaticTranslationPlugin(var physicalWidth: Int, val translationLevel : Int
     requestAddress  = false
   )
 
+  override def getPhysicalWidth(): Int = physicalWidth
+
   case class PortSpec(stages: Seq[NodeBaseApi],
                       req: AddressTranslationReq,
                       usage: AddressTranslationPortUsage,
@@ -43,7 +45,7 @@ class StaticTranslationPlugin(var physicalWidth: Int, val translationLevel : Int
         stages = stages,
         req = req,
         usage = usage,
-        rsp = new AddressTranslationRsp(this, 0)
+        rsp = new AddressTranslationRsp(this, physicalWidth, 0)
       )
     ).rsp
   }
