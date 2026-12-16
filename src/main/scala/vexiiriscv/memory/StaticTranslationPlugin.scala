@@ -67,14 +67,6 @@ class StaticTranslationPlugin(var physicalWidth: Int, val translationLevel : Int
   override def getSignExtension(kind: AddressTranslationPortUsage, rawAddress: UInt): Bool = False
 
   val logic = during build new Area {
-    if (!isShadowMmu) {
-      PHYSICAL_WIDTH.set(physicalWidth)
-      VIRTUAL_WIDTH.set(physicalWidth)
-      MIXED_WIDTH.set(Riscv.XLEN.get min (physicalWidth + 1))
-      PC_WIDTH.set(MIXED_WIDTH)
-      TVAL_WIDTH.set(MIXED_WIDTH)
-    }
-
     portsLock.await()
     assert(refillPorts.isEmpty)
 

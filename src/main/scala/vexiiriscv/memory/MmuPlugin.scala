@@ -35,59 +35,6 @@ case class MmuPortParameter(var readAt : Int,
 
 case class MmuStorageSpec(p: MmuStorageParameter, pmuEventId : Int) extends Nameable
 
-case class MmuSpec(levels : Seq[MmuLevel],
-                   entryBytes : Int,
-                   virtualWidth : Int,
-                   physicalWidth : Int,
-                   satpMode : Int,
-                   pteReserved : BigInt)
-
-case class MmuLevel(virtualWidth : Int,
-                    physicalWidth : Int,
-                    virtualOffset : Int,
-                    physicalOffset : Int,
-                    entryOffset : Int){
-  def vpn(address : UInt) : UInt = address(virtualRange)
-
-  val virtualRange  = virtualOffset  + virtualWidth  -1 downto virtualOffset
-  val entryRange    = entryOffset    + physicalWidth -1 downto entryOffset
-  val physicalRange = physicalOffset + physicalWidth -1 downto physicalOffset
-}
-
-object MmuSpec{
-  def svbare(physicalWidth: Int) = MmuSpec(
-    levels        = List(),
-    entryBytes    = 0,
-    virtualWidth  = physicalWidth,
-    physicalWidth = physicalWidth,
-    satpMode      = 0,
-    pteReserved   = 0
-  )
-  val sv32 = MmuSpec(
-    levels     = List(
-      MmuLevel(virtualWidth = 10, physicalWidth = 10, virtualOffset =  12, physicalOffset = 12, entryOffset =  10),
-      MmuLevel(virtualWidth = 10, physicalWidth = 10, virtualOffset =  22, physicalOffset = 22, entryOffset =  20) //Avoid 34 bits physical address
-    ),
-    entryBytes = 4,
-    virtualWidth   = 32,
-    physicalWidth  = 32,
-    satpMode   = 1,
-    pteReserved = 0
-  )
-  val sv39 = MmuSpec(
-    levels     = List(
-      MmuLevel(virtualWidth = 9, physicalWidth = 9 , virtualOffset =  12, physicalOffset = 12, entryOffset =  10),
-      MmuLevel(virtualWidth = 9, physicalWidth = 9 , virtualOffset =  21, physicalOffset = 21, entryOffset =  19),
-      MmuLevel(virtualWidth = 9, physicalWidth = 26, virtualOffset =  30, physicalOffset = 30, entryOffset =  28)
-    ),
-    entryBytes = 8,
-    virtualWidth   = 39,
-    physicalWidth  = 56,
-    satpMode   = 8,
-    pteReserved = BigInt("FFC0000000000000", 16)
-  )
-}
-
 case class MmuTlbStorageEntryParam(
   asidWidth: Int,
   vmidWidth: Int,
@@ -334,12 +281,6 @@ class MmuPlugin(var spec : MmuSpec,
     awaitBuild()
 
     assert(!withGuestSfenceCheck || priv.implementHypervisor)
-
-    PHYSICAL_WIDTH.set(physicalWidth)
-    VIRTUAL_WIDTH.set(spec.virtualWidth)
-    MIXED_WIDTH.set(XLEN.get min (VIRTUAL_WIDTH.get + 1))
-    TVAL_WIDTH.set(MIXED_WIDTH)
-    PC_WIDTH.set(TVAL_WIDTH)
     assert(VIRTUAL_WIDTH.get == XLEN.get || XLEN.get > VIRTUAL_WIDTH.get && VIRTUAL_WIDTH.get >= physicalWidth)
     assert(PC_WIDTH.get <= (VIRTUAL_WIDTH.get + 1) && PC_WIDTH.get >= VIRTUAL_WIDTH.get)
 

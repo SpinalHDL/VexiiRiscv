@@ -955,7 +955,7 @@ class ParamSimple() {
     val intWritebackAt = 2 + extension.withRvh.toInt //Alias for "trap at" as well
 
     plugins += new riscv.RiscvPlugin(xlen, hartCount, isa = extension.getIsaNameArray(includeIgnored = true).toSet)
-    if (extension.withSupervisor) plugins += new vexiiriscv.memory.MmuCtrlPlugin(
+    plugins += new vexiiriscv.memory.MmuCtrlPlugin(
       p = MmuCtrlParameters(
         physicalWidth = physicalWidth,
         asidWidth     = asidWidth,

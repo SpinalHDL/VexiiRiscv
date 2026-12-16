@@ -11,6 +11,64 @@ import vexiiriscv.Global
 
 import scala.collection.mutable.ArrayBuffer
 
+
+case class MmuSpec(levels : Seq[MmuLevel],
+                   entryBytes : Int,
+                   virtualWidth : Int,
+                   physicalWidth : Int,
+                   guestPhysicalWidth : Int,
+                   satpMode : Int,
+                   pteReserved : BigInt)
+
+case class MmuLevel(virtualWidth : Int,
+                    physicalWidth : Int,
+                    virtualOffset : Int,
+                    physicalOffset : Int,
+                    entryOffset : Int){
+  def vpn(address : UInt) : UInt = address(virtualRange)
+
+  val virtualRange  = virtualOffset  + virtualWidth  -1 downto virtualOffset
+  val entryRange    = entryOffset    + physicalWidth -1 downto entryOffset
+  val physicalRange = physicalOffset + physicalWidth -1 downto physicalOffset
+}
+
+object MmuSpec{
+  def svbare(physicalWidth: Int) = MmuSpec(
+    levels        = List(),
+    entryBytes    = 0,
+    virtualWidth  = physicalWidth,
+    physicalWidth = physicalWidth,
+    guestPhysicalWidth = physicalWidth,
+    satpMode      = 0,
+    pteReserved   = 0
+  )
+  val sv32 = MmuSpec(
+    levels     = List(
+      MmuLevel(virtualWidth = 10, physicalWidth = 10, virtualOffset =  12, physicalOffset = 12, entryOffset =  10),
+      MmuLevel(virtualWidth = 10, physicalWidth = 10, virtualOffset =  22, physicalOffset = 22, entryOffset =  20) //Avoid 34 bits physical address
+    ),
+    entryBytes = 4,
+    virtualWidth   = 32,
+    physicalWidth  = 32,
+    guestPhysicalWidth = 32,
+    satpMode   = 1,
+    pteReserved = 0
+  )
+  val sv39 = MmuSpec(
+    levels     = List(
+      MmuLevel(virtualWidth = 9, physicalWidth = 9 , virtualOffset =  12, physicalOffset = 12, entryOffset =  10),
+      MmuLevel(virtualWidth = 9, physicalWidth = 9 , virtualOffset =  21, physicalOffset = 21, entryOffset =  19),
+      MmuLevel(virtualWidth = 9, physicalWidth = 26, virtualOffset =  30, physicalOffset = 30, entryOffset =  28)
+    ),
+    entryBytes = 8,
+    virtualWidth   = 39,
+    physicalWidth  = 56,
+    guestPhysicalWidth = 39,
+    satpMode   = 8,
+    pteReserved = BigInt("FFC0000000000000", 16)
+  )
+}
+
 case class MmuCtrlParameters(
   physicalWidth: Int,
   asidWidth: Int,
@@ -38,9 +96,15 @@ class MmuCtrlPlugin(val p: MmuCtrlParameters, supportSatpMode: Boolean, supportH
 
     awaitBuild()
 
-    assert(Global.HART_COUNT.get == 1)
+    Global.PHYSICAL_WIDTH.set(physicalWidth)
+    Global.VIRTUAL_WIDTH.set(satpSpec.virtualWidth)
+    Global.MIXED_WIDTH.set(Riscv.XLEN.get min (Global.VIRTUAL_WIDTH.get + 1))
+    Global.TVAL_WIDTH.set(Global.MIXED_WIDTH)
+    Global.PC_WIDTH.set(Global.TVAL_WIDTH)
 
-    val satp = new csr.Csr(CSR.SATP) {
+    assert(!priv.implementSupervisor || Global.HART_COUNT.get == 1)
+
+    val satp = priv.implementSupervisor generate new csr.Csr(CSR.SATP) {
       val physicalPpnWidth = physicalWidth - 12
       val (modeOffset, modeWidth, ppnWidth, asidOffset, asidWidthMax) = Riscv.XLEN.get match {
         case 32 => (31, 1, 20 min physicalPpnWidth, 22, 9) //20 instead of 22 to avoid 34 physical bits, and it should not exceed the physical range
@@ -61,7 +125,7 @@ class MmuCtrlPlugin(val p: MmuCtrlParameters, supportSatpMode: Boolean, supportH
       csr.trapNextOnWrite += CsrListFilter(List(CSR.SATP))
     }
 
-    val status = new Area {
+    val status = priv.implementSupervisor generate new Area {
       val mxr  = RegInit(False)
       val sum  = RegInit(False)
 
