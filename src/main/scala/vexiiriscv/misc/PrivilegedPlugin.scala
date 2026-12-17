@@ -29,6 +29,7 @@ object PrivilegedParam{
     withHypervisor = false,
     withRdTime     = false,
     withSSTC       = false,
+    withSmaia      = false,
     withSsaia      = false,
     withDebug      = false,
     withXs         = false,
@@ -66,6 +67,7 @@ case class PrivilegedParam(var withSupervisor : Boolean,
                            var withSSTC : Boolean,
                            var withDebug: Boolean,
                            var withXs : Boolean,
+                           var withSmaia : Boolean,
                            var withSsaia : Boolean,
                            var mstatusFsInit : Int,
                            var debugTriggers : Int,
@@ -1280,6 +1282,15 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           }
           api.remapWhen(CSR.SISELECT, CSR.VSISELECT, isGuestMode)
         }
+      }
+
+      // AIA major interrupt priorities (iprio array), implemented as read-only zeros.
+      // When XLEN = 64, only the even-numbered iprio registers exist.
+      val iprio = withIndirectCsr generate new Area {
+        val indirectHart = host[IndirectCsrPlugin].logic.harts(hartId)
+        def iprioFilter(indirect: IndirectCsrApi, ireg: Int) = indirect.csrRangeFilter((IndirectCSR.iprio0, IndirectCSR.iprio15), ireg, if (XLEN.get == 64) !indirect.iselect(0) else True)
+        if (p.withSmaia) api.allowCsr(iprioFilter(indirectHart.m, CSR.MIREG), True)
+        if (p.withSupervisor && p.withSsaia) api.allowCsr(iprioFilter(indirectHart.s, CSR.SIREG), True)
       }
 
       val time = p.withRdTime generate new Area {
