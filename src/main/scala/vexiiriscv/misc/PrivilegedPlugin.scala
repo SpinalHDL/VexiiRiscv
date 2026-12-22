@@ -29,6 +29,7 @@ object PrivilegedParam{
     withHypervisor = false,
     withRdTime     = false,
     withSSTC       = false,
+    withSmaia      = false,
     withSsaia      = false,
     withDebug      = false,
     withXs         = false,
@@ -66,6 +67,7 @@ case class PrivilegedParam(var withSupervisor : Boolean,
                            var withSSTC : Boolean,
                            var withDebug: Boolean,
                            var withXs : Boolean,
+                           var withSmaia : Boolean,
                            var withSsaia : Boolean,
                            var mstatusFsInit : Int,
                            var debugTriggers : Int,
@@ -170,6 +172,7 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
     val crs = withRam generate host[CsrRamService]
     val injs = host[InjectorService]
     val withIndirectCsr = host.get[IndirectCsrPlugin].nonEmpty
+    val indirectCsrPlugin = withIndirectCsr generate host[IndirectCsrPlugin]
     val imsicPlugin = p.withImsic generate host[ImsicPlugin]
     val buildBefore = retains(List(cap.csrLock, injs.injectRetainer, pcs.elaborationLock, tp.trapLock, dpp.elaborationLock, ss.elaborationLock) ++ withRam.option(crs.csrLock))
 
@@ -763,6 +766,14 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           api.read(CSR.MTOPI, 0 -> priority, 16 -> interrupt)
         }
 
+        // AIA major interrupt priorities (iprio array), implemented as read-only zeros.
+        // When XLEN = 64, only the even-numbered iprio registers exist.
+        if (withIndirectCsr && p.withSmaia) {
+          val indirect = indirectCsrPlugin.logic.harts(hartId).m
+          val exists = if (XLEN.get == 64) !indirect.iselect(0) else True
+          api.allowCsr(indirect.csrRangeFilter((IndirectCSR.iprio0, IndirectCSR.iprio15), CSR.MIREG, exists), True)
+        }
+
         val envcfg = new Area {
           val stce = p.withSSTC.mux(RegInit(False), False)
 
@@ -1125,6 +1136,14 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           val interrupt = Global.CODE().assignDontCare()
           val priority = Mux(interrupt === B(0), B(0), B(1))
           api.read(CSR.STOPI, 0 -> priority, 16 -> interrupt)
+        }
+
+        // AIA major interrupt priorities (iprio array), implemented as read-only zeros.
+        // When XLEN = 64, only the even-numbered iprio registers exist.
+        if (withIndirectCsr && p.withSsaia) {
+          val indirect = indirectCsrPlugin.logic.harts(hartId).s
+          val exists = if (XLEN.get == 64) !indirect.iselect(0) else True
+          api.allowCsr(indirect.csrRangeFilter((IndirectCSR.iprio0, IndirectCSR.iprio15), CSR.SIREG, exists), True)
         }
 
         api.allowCsr(CSR.SENVCFG, True)
