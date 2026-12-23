@@ -776,6 +776,9 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
         }
 
         val envcfg = new Area {
+          val fiom = RegInit(False)
+          api.readWrite(fiom, CSR.MENVCFG, 0)
+
           val stce = p.withSSTC.mux(RegInit(False), False)
 
           if (XLEN.get == 32) {
@@ -808,6 +811,9 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
         }
 
         val envcfg = new Area {
+          val fiom = RegInit(False)
+          api.readWrite(fiom, CSR.HENVCFG, 0)
+
           val stce = p.withSSTC.mux(RegInit(False), False)
           val stceOr = stce && m.envcfg.stce
 
@@ -976,6 +982,11 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
       }
 
       val s = p.withSupervisor generate new Area {
+        val envcfg = new Area {
+          val fiom = RegInit(False)
+          api.readWrite(fiom, CSR.SENVCFG, 0)
+        }
+
         val cause = new api.Csr(CSR.SCAUSE) {
           val interrupt = RegInit(False)
           val code = Reg(CODE) init (0)
