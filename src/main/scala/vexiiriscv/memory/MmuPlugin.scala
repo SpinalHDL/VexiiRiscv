@@ -366,7 +366,8 @@ class MmuPlugin(var spec : MmuSpec,
 
       val allow_mxr     = priv.implementHypervisor.mux(isGuestAccess.mux(vsstatus.mxr, False), False) || status.mxr
       val allow_sum     = priv.implementHypervisor.mux(isGuestAccess.mux(vsstatus.sum, status.sum), status.sum)
-      val allow_execute = lineAllowExecute && !(lineAllowUser && nominalSupervisor)
+      val allow_execute = lineAllowExecute &&
+                          !(lineAllowUser && nominalSupervisor && !forceGuest)
       val allow_read    = lineAllowRead || allow_mxr && lineAllowExecute
       val allow_write   = lineAllowWrite
 

@@ -499,10 +499,12 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
 
           val resetToRunConditions = ArrayBuffer[Bool](!initHold)
 
+          val isGuestMprv = csr.m.status.mprv && csr.m.status.mpv && csr.m.status.mpp =/= PrivilegeMode.M
+
           // Interface with the address translation service (MMU)
           val atsPorts = ats.mayNeedRedo generate new Area{
             val refill = ats.newRefillPort()
-            val isGuestRefill = pending.state.arg(2) || PrivilegeMode.isGuest(priv.getPrivilege(hartId)) || (csr.m.status.mprv && csr.m.status.mpv)
+            val isGuestRefill = PrivilegeMode.isGuest(priv.getPrivilege(hartId)) || pending.state.arg(2) || (isGuestMprv && !pending.state.arg(1))
             refill.cmd.valid := False
             refill.cmd.indirect := isGuestRefill
             refill.cmd.forceGuest := pending.state.arg(2)
@@ -570,7 +572,7 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
               if (priv.p.withHypervisor) {
                 buffer.trap.tval2 := 0
                 buffer.trap.pseudoUop := 0
-                buffer.state.guestMemoryAccess := PrivilegeMode.isGuest(csr.privilege) || (csr.m.status.mprv && csr.m.status.mpv)
+                buffer.state.guestMemoryAccess := False
               }
               goto(COMPUTE)
             }
@@ -592,7 +594,7 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
             ).map(pending.state.code === _).orR
           )
 
-          val writeGVA = List(
+          val writeGVA = pending.state.exception && List(
             CSR.MCAUSE_ENUM.BREAKPOINT,
             CSR.MCAUSE_ENUM.FETCH_MISSALIGNED,
             CSR.MCAUSE_ENUM.LOAD_MISALIGNED,
@@ -653,7 +655,25 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
                 }
               }
               if(priv.p.withHypervisor) {
-                buffer.state.guestMemoryAccess.setWhen(writeGVA && pending.state.arg(2))
+                val isLsuFault = pending.state.exception && List(
+                  CSR.MCAUSE_ENUM.LOAD_MISALIGNED,
+                  CSR.MCAUSE_ENUM.STORE_MISALIGNED,
+                  CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT,
+                  CSR.MCAUSE_ENUM.STORE_ACCESS_FAULT,
+                  CSR.MCAUSE_ENUM.LOAD_PAGE_FAULT,
+                  CSR.MCAUSE_ENUM.STORE_PAGE_FAULT,
+                  CSR.MCAUSE_ENUM.LOAD_GUEST_PAGE_FAULT,
+                  CSR.MCAUSE_ENUM.STORE_GUEST_PAGE_FAULT
+                ).map(pending.state.code === _).orR
+
+                val isGuestPrivilege = PrivilegeMode.isGuest(csr.privilege)
+
+                val isGuestAccess = isGuestPrivilege || pending.state.arg(2) ||
+                  (isGuestMprv && isLsuFault)
+
+                val triggerGuestVA = triggerEbreak && isGuestPrivilege
+
+                buffer.state.guestMemoryAccess.setWhen((writeGVA && isGuestAccess) || triggerGuestVA)
 
                 val writeTval2 = List(
                   CSR.MCAUSE_ENUM.INSTRUCTION_GUEST_PAGE_FAULT,
@@ -787,6 +807,8 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
                 atsPorts.refill.rsp.ready := True
                 pending.state.exception := True
                 if (priv.p.withHypervisor) when(atsPorts.isGuestRefill) {
+                  buffer.state.guestMemoryAccess.set()
+
                   when (atsPorts.refill.rsp.guestFault) {
                     buffer.trap.tval2 := atsPorts.refill.rsp.address.dropLow(2).asBits.resized
                     buffer.trap.pseudoUop := (XLEN.get == 32).mux(0x00002000, 0x00003000)
@@ -838,11 +860,13 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
           }
 
           if(sats.mayNeedRedo) SATS_RSP.whenIsActive {
-            buffer.state.guestMemoryAccess.set()
             when(satsPorts.refill.rsp.valid) {
               api.harts(hartId).redo := True
               satsPorts.refill.rsp.ready := True
               goto(JUMP) // improvement: shave one cycle
+
+              buffer.state.guestMemoryAccess.set()
+
               when(satsPorts.refill.rsp.pageFault || satsPorts.refill.rsp.accessFault) {
                 pending.state.exception := True
                 when (satsPorts.refill.rsp.pageFault) {
