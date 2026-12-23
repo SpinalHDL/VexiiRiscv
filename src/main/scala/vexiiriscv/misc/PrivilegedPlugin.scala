@@ -953,8 +953,10 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           val geip = p.withGuestImsic.mux(gei.iep.orR, False)
         }
 
-        api.allowCsr(CsrListFilter(List(CSR.HVIPRIO1, CSR.HVIPRIO2)), True)
-        if (XLEN.get == 32) api.allowCsr(CsrListFilter(List(CSR.HVIPRIO1H, CSR.HVIPRIO2H)), True)
+        if (p.withSsaia) {
+          api.allowCsr(CsrListFilter(List(CSR.HVIPRIO1, CSR.HVIPRIO2)), True)
+          if (XLEN.get == 32) api.allowCsr(CsrListFilter(List(CSR.HVIPRIO1H, CSR.HVIPRIO2H)), True)
+        }
 
         // sgeip
         api.read(ip.geip, CsrListFilter(List(CSR.MIP, CSR.HIP)), 12)
