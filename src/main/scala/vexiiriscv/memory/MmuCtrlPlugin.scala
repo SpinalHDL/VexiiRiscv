@@ -167,7 +167,7 @@ class MmuCtrlPlugin(val p: MmuCtrlParameters, supportSatpMode: Boolean, supportH
       val vmid = Reg(Bits(vmidWidth bits)) init(0)
       val ppn =  Reg(UInt(ppnWidth bits))  init(0)
 
-      if (hgatpSpec.satpMode != 0) readWrite(vmidOffset -> vmid, 0 -> ppn)
+      if (hgatpSpec.satpMode != 0) readWrite(vmidOffset -> vmid, 2 -> ppn(2, ppnWidth - 2 bits))
       if (hgatpSpec.satpMode != 0) read(modeOffset -> mode)
       allowHostCsr(!priv.logic.harts(0).m.status.tvm || priv.getPrivilege(0) =/= PrivilegeMode.S)
 
