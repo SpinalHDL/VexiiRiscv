@@ -892,6 +892,7 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           if (p.withRdTime) mapping += 19 -> hef
           for ((id, enable) <- mapping) readWrite(id -> enable)
         }
+        if (XLEN.get == 32) api.allowCsr(CSR.HEDELEGH, True)
 
         val imsic = p.withGuestImsic generate imsicPlugin.logic.harts(hartId).vs
         if (p.withGuestImsic) {
