@@ -933,7 +933,7 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           val geie = RegInit(False)
 
           readWrite(10 -> vseie, 6 -> vstie, 2 -> vssie)
-          api.readWrite(CSR.MIE, 12 -> geie, 10 -> vseie, 6 -> vstie, 2 -> vssie)
+          api.readWrite(CSR.MIE, 10 -> vseie, 6 -> vstie, 2 -> vssie)
 
           if (p.withGuestImsic) {
             readWrite(12 -> geie)
