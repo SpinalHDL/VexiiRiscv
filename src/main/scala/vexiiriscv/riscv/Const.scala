@@ -228,9 +228,9 @@ object CSR {
   val SIREG       = 0x151
   val SIREG2      = 0x152
   val SIREG3      = 0x153
-  val SIREG4      = 0x154
-  val SIREG5      = 0x155
-  val SIREG6      = 0x156
+  val SIREG4      = 0x155
+  val SIREG5      = 0x156
+  val SIREG6      = 0x157
   val STOPEI      = 0x15C
   val STIMECMPH   = 0x15D
   val SATP        = 0x180
