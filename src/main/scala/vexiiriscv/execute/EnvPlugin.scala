@@ -67,9 +67,12 @@ class EnvPlugin(layer : LaneLayer,
       flushPort.laneAge := Execute.LANE_AGE
       flushPort.self := False
 
+      val recordUop = mutable.ArrayBuffer(EnvPluginOp.PRIV_RET, EnvPluginOp.WFI, EnvPluginOp.SFENCE_VMA)
+      if (ps.p.withHypervisor) recordUop ++= Seq(EnvPluginOp.HFENCE_GVMA, EnvPluginOp.HFENCE_VVMA)
+
       trapPort.valid := False
       trapPort.exception := True
-      trapPort.tval := B(PC).andMask(OP === EnvPluginOp.EBREAK)  | Decode.UOP.andMask(List(EnvPluginOp.PRIV_RET, EnvPluginOp.WFI, EnvPluginOp.SFENCE_VMA).map(_ === this(OP)).orR).resized
+      trapPort.tval := B(PC).andMask(OP === EnvPluginOp.EBREAK)  | Decode.UOP.andMask(recordUop.map(_ === this(OP)).orR).resized
       trapPort.tval2 := 0
       trapPort.code := CSR.MCAUSE_ENUM.ILLEGAL_INSTRUCTION
       trapPort.arg := 0
