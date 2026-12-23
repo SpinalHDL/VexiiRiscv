@@ -736,7 +736,8 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           val st, se, ss = RegInit(False)
           readWrite(9 -> se, 5 -> st, 1 -> ss)
 
-          if (p.withHypervisor) readWrite(12 -> True, 10 -> True, 6 -> True, 2 -> True)
+          if (p.withHypervisor) readWrite(10 -> True, 6 -> True, 2 -> True)
+          if (p.withHypervisor && p.withGuestImsic) readWrite(12 -> True)
         }
         if (p.withSupervisor) cap.trapNextOnWrite += CsrListFilter(List(CSR.MIDELEG))
 
@@ -918,14 +919,19 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
         val ideleg = new api.Csr(CSR.HIDELEG) {
           val vst, vse, vss = RegInit(False)
           readWrite(10 -> vse, 6 -> vst, 2 -> vss)
-          api.readWrite(CSR.MIDELEG, 10 -> vse, 6 -> vst, 2 -> vss)
         }
 
         val ie = new api.Csr(CSR.HIE) {
           val vseie, vstie, vssie = RegInit(False)
           val geie = RegInit(False)
-          readWrite(12 -> geie, 10 -> vseie, 6 -> vstie, 2 -> vssie)
+
+          readWrite(10 -> vseie, 6 -> vstie, 2 -> vssie)
           api.readWrite(CSR.MIE, 12 -> geie, 10 -> vseie, 6 -> vstie, 2 -> vssie)
+
+          if (p.withGuestImsic) {
+            readWrite(12 -> geie)
+            api.readWrite(CSR.MIE, 12 -> geie)
+          }
         }
 
         cap.trapNextOnWrite += CsrListFilter(List(CSR.HIDELEG, CSR.HIE, CSR.HIP, CSR.HVIP))
