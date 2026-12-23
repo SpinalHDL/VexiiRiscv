@@ -29,3 +29,25 @@ describe a concrete use case.
 
 Support for the RISC-V Advanced Interrupt Architecture (AIA) is
 [experimental](../../README.md#various-features-status).
+
+## Cache-Block Management (Zicbom)
+
+Zicbom 1.0 allows a flush in place of `cbo.clean` or `cbo.inval`.
+With the L1 data cache enabled, [VexiiRiscv](../../src/main/scala/vexiiriscv/Param.scala)
+selects the LLC `FlushBus` when L1 coherency or `--with-rvZcbm-llc` is
+enabled. The [LSU](../../src/main/scala/vexiiriscv/execute/lsu/LsuPlugin.scala)
+then sends all three instructions, including `cbo.flush`, as block flush
+requests. A [non-coherent L1](../../src/main/scala/vexiiriscv/execute/lsu/LsuL1Plugin.scala)
+normally handles these operations locally.
+
+TestBench and [TestBenchServer](../../src/main/scala/vexiiriscv/tester/TestbenchServer.scala)
+automatically enable coherency for the L1 data cache when `--cpu-count`
+exceeds one. Their shared
+[`FlushBus` model](../../src/main/scala/vexiiriscv/tester/TestBench.scala)
+acknowledges requests without acting on the addressed cache block.
+Tests using this path cannot verify writeback, invalidation or data
+visibility across cores.
+
+The coherent [LiteX integration](../../src/main/scala/vexiiriscv/soc/litex/Soc.scala)
+requires an L2 cache to service Zicbom requests. Reports demonstrating
+incorrect behavior with a coherent cache implementation are welcome.
