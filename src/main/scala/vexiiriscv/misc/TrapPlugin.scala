@@ -680,7 +680,7 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
                   CSR.MCAUSE_ENUM.LOAD_GUEST_PAGE_FAULT,
                   CSR.MCAUSE_ENUM.STORE_GUEST_PAGE_FAULT
                 ).map(pending.state.code === _).orR
-                when(writeTval2 && pending.state.exception && (pending.state.arg(2) || buffer.state.guestMemoryAccess)) {
+                when(writeTval2 && pending.state.exception && (pending.state.arg(2) || isGuestAccess)) {
                   buffer.trap.tval2 := pending.state.tval2.resized
                 }
 
