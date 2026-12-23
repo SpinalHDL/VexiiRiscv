@@ -1,0 +1,14 @@
+name: Discussion
+description: Discuss ideas, design choices or project direction.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For deliberate AI searches, use the [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml).
+        See the [AI policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md).
+  - type: textarea
+    id: topic
+    attributes:
+      label: Topic
+    validations:
+      required: true

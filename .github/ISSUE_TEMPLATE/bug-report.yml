@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a problem you encountered while using VexiiRiscv.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Share what you have.
+        AI-assisted diagnosis or translation is welcome here.
+        For deliberate AI searches, use the [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml).
+        See the [AI policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What went wrong?
+      description: What were you trying to do? What did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Commands, a small example, logs or waveforms can help.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include any known version, CPU configuration, toolchain, simulator or board details.

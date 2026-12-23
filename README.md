@@ -62,6 +62,18 @@ to define your pin configuration for your specific FPGA board.
 
 If you want to know what else you can do with sbt, please refer to the complete documentation.
 
+## Contributing
+
+Read the [AI contribution policy](doc/contributing/ai-policy.md) and check
+[known limitations](doc/contributing/known-limitations.md).
+
+- [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml) for failures encountered during use.
+- [Feature request](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=feature-request.yml) for new capabilities, such as ISA extensions or peripheral integration.
+- [Discussion](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=discussion.yml) for ideas, design tradeoffs and project direction.
+- [Questions](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=questions.yml) for help using VexiiRiscv. Beginners are welcome.
+- [Others](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=other.yml) for topics that do not fit these categories.
+- [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml) for deliberate AI searches. See the [report guide](doc/contributing/ai-scan-report.md).
+
 ## Rebuild the Docker container
 
 In case you wanna rebuild leviathan's Docker container you can run:

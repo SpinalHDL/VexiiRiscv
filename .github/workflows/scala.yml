@@ -13,7 +13,8 @@ on:
       - 'build.mill'
       - '.gitmodules'
       - 'ext/**'
-      - '.github/**'
+      - '.github/workflows/**'
+      - '!.github/workflows/issue-triage.yml'
 
   pull_request:
     paths: *ci_paths

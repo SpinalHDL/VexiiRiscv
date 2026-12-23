@@ -1,0 +1,19 @@
+name: Others
+description: Raise a topic that does not fit the other categories.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check whether [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml),
+        [Feature request](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=feature-request.yml),
+        [Discussion](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=discussion.yml) or
+        [Questions](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=questions.yml) fits your topic before using this form.
+
+        For deliberate AI searches, use the [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml).
+        See the [AI policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md).
+  - type: textarea
+    id: topic
+    attributes:
+      label: Topic
+    validations:
+      required: true
