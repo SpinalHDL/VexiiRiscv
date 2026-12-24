@@ -21,7 +21,8 @@ shares one mechanism but gives each finding its own evidence.
 
 - **AI disclosure**. List each tool, visible model and version, assisted
   steps, scan method, scope and omissions. Mark hidden details `undisclosed`.
-- **Environment and commands**. Give the tested commit and edits, submodule
+- **Environment and commands**. Include the [upstream check](#check-the-upstream-revision)
+  once for the report. Give the tested commit and edits, submodule
   revisions and edits, tools and versions, environment overrides, XLEN,
   effective ISA, privileges, hart count and relevant hardware settings.
   Include the build and base run commands once. Record the simulator,
@@ -36,6 +37,42 @@ shares one mechanism but gives each finding its own evidence.
   Record date, repositories, terms, method and coverage once. For each ID,
   link relevant records and explain their effect on this version. Report
   no matches only after a complete search. Keep gaps in a local draft.
+
+## Check the upstream revision
+
+For all four evidence classes, check the official default branch just before
+handing off a public draft and again immediately before posting. This
+read-only remote lookup is for scan publication only.
+
+```sh
+git ls-remote --symref https://github.com/SpinalHDL/VexiiRiscv.git HEAD
+git rev-parse HEAD
+git status --short
+git submodule status --recursive
+```
+
+Use only output rows whose final field is exactly `HEAD`. Read the default
+branch from the `ref:` row and set `upstream_sha` to the full SHA from the
+other row. A cached tracking ref alone cannot establish the current tip.
+
+```sh
+GIT_NO_LAZY_FETCH=1 git merge-base --is-ancestor "$upstream_sha" HEAD
+```
+
+Only exit status 0 confirms that your branch includes that commit.
+
+Record the UTC check time, upstream branch, upstream SHA and local HEAD
+in **Environment and commands**. If ahead, list local commits with
+`git log --oneline "$upstream_sha"..HEAD` and disclose relevant changes,
+including working tree and submodule differences. Separate any local test
+harness or candidate fix from the upstream behavior.
+
+If the tip moved, recheck each finding on that revision and repeat affected
+tests. For **Needs Verification**, recheck the rule and reachable path and
+state which experiment remains outstanding. Keep the draft local if the
+lookup fails, the commit is missing, the branch is behind or diverged, or
+upstream applicability is unclear. Do not automatically fetch, switch
+branches or update submodules.
 
 ## Findings
 

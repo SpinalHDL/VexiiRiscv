@@ -43,7 +43,7 @@ development or review, note unrelated findings without expanding the task.
 
 #### Preparing an AI scan report
 
-Only start this workflow on an explicit request to prepare a scan report
+Only start this workflow when explicitly asked to prepare a scan finding
 for publication. Follow the [AI contribution policy](doc/contributing/ai-policy.md).
 
 1. Check the tested revision, active plugins and target specification against
@@ -63,7 +63,10 @@ for publication. Follow the [AI contribution policy](doc/contributing/ai-policy.
 4. Draft only the new evidence for an existing thread. For a new group, use
    the [report guide](doc/contributing/ai-scan-report.md) and [scan form](.github/ISSUE_TEMPLATE/ai-bug-report.yml).
    Leave the human assessment empty and all confirmations unchecked.
-   Give the drafts to the reporter for review and submission.
+5. Before handing off a report or follow-up for publication, [check the
+   current upstream revision](doc/contributing/ai-scan-report.md#check-the-upstream-revision).
+   Keep it local if the check fails. Ask the reporter to repeat the check
+   immediately before posting.
 
 ### User
 
@@ -85,10 +88,15 @@ only if none of these four categories fits.
 
 ## AI-Assisted Contributions
 
-Follow the [AI contribution policy](doc/contributing/ai-policy.md) when preparing work for
-publication. Record [AI assistance](doc/contributing/ai-policy.md#disclosure), actual tests and
-gaps. Never fabricate evidence. Leave personal assessments, review, sign-off,
-publication and follow-up to the human contributor.
+Before drafting a public bug report, establish how the problem was first
+found. If unclear, ask the reporter. Route deliberate AI searches through
+the [scan workflow](#preparing-an-ai-scan-report), even after independent
+reproduction or a rewrite.
+
+Follow the [AI contribution policy](doc/contributing/ai-policy.md) when preparing
+work for publication. Record [AI assistance](doc/contributing/ai-policy.md#disclosure),
+actual tests and gaps. Never fabricate evidence. Leave personal assessments,
+review, declarations, sign-off, publication and follow-up to the human contributor.
 
 ## Development Skills
 

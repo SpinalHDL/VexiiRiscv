@@ -1,18 +1,19 @@
 # Deploying issue triage
 
-Read the [AI policy](../doc/contributing/ai-policy.md) and run the offline tests from the
-repository root before deployment.
-
-```sh
-python3 -B -m unittest discover -s .github/scripts
-```
+Read the [contribution policy](../doc/contributing/ai-policy.md) before deployment.
 
 ## Setup
 
-Create the **`ai-scan`** label. It is the only label the
-[workflow](workflows/issue-triage.yml) requires or adds. Other labels have
-no effect on the checks or the per-author limit. No repository variable or
-manual label changes are needed.
+Create two repository labels. No repository variables are required.
+
+- **`ai-scan`** identifies a scan report. The [workflow](workflows/issue-triage.yml)
+  can add it to a recognizable scan form. Maintainers can also apply it to
+  a misfiled report to request conversion in place and count it toward the
+  three open reports. Applying the label alone never closes the issue.
+- **`bad issue`** records a maintainer decision. The workflow never adds it.
+  Check existing uses before enabling triage. Remove mistaken labels to
+  correct the count. If the label is missing, the run summary reports that
+  repository restrictions are inactive.
 
 Allow GitHub-hosted runners with `contents: read` and `issues: write` for
 `GITHUB_TOKEN`. No PAT is needed. Deploy the forms, workflow and script
@@ -20,18 +21,32 @@ together on the default branch. The workflow runs after issue creation, so
 it cannot suppress the first notification. It loads the script from the
 event's default-branch commit and never runs issue content or visits links.
 
-## Operation
+## Repository restrictions
 
-On opening, editing or reopening a recognized scan report, the workflow
-checks the three items in **Human review declaration** first. A missing
+On opening or reopening, the workflow checks the original author's issues
+in this repository. At least six distinct issues currently labeled
+`bad issue`, open or closed, trigger a notice and closure of the incoming
+issue regardless of its template. The workflow rechecks the count before
+closing. Below six, the restriction no longer applies. Edits and label
+changes do not trigger this closure. Existing issues are never swept.
+
+On creation, a sixth or later issue by the same author within one hour
+also prompts manual review in the run summary only. Frequency alone never
+triggers a comment, label or closure. Neither count includes pull requests.
+The workflow cannot block an account. Handle other contributions manually.
+
+## Scan reports
+
+On opening, editing or reopening a recognized scan form, the workflow
+checks the three items in **Human review declaration**. A missing
 check triggers a notice and automatic closure, even for an excess report.
 The reporter can correct the original post and request another review.
 The workflow never reopens issues.
 
 Missing **Human assessment**, other missing fields and excess reports only
 prompt a reminder. The workflow maintains one notice per issue. It does not
-judge evidence or confirm identity. It skips legacy reports and flags
-mixed review formats for manual review in the run summary.
+judge evidence or confirm identity, discovery method or upstream alignment.
+It skips legacy form checks and flags mixed review formats in the summary.
 
 Runs queue by original author with `queue: max` (up to 100 pending).
 Each author has three slots. The workflow orders reports by creation or
@@ -39,6 +54,12 @@ latest reopening time and lists the first three in reminders to later
 reports. Only closure frees a slot for the next report. Each run updates
 only its own issue. An edit refreshes its notice without a backlog sweep.
 
+## Verification
+
 For a live trial, use synthetic issues in a separate test repository.
+Check that five labeled issues allow a new issue, six cause closure and
+removing the sixth label lets a subsequent issue stay open. Apply
+`ai-scan` to a regular report and verify the conversion reminder.
 Check the Actions summary for missing labels, ambiguous forms or API
-errors. Resolve the problem and edit the original issue to recheck it.
+errors. After fixing the problem, rerun the failed check on the original
+event. Editing a scan report also refreshes its form checks.

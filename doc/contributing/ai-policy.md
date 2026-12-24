@@ -9,8 +9,9 @@ When reporting a bug, choose the form by **how you found the problem**.
   [bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml),
   even if you later used AI to diagnose or describe it.
 - If you deliberately used AI to look for unknown defects, use the
-  [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml), even after a
-  human rewrite. Translation or editing alone never makes a report a scan.
+  [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml).
+  Reproducing the finding yourself, writing a new test or rewriting the
+  report does not change how you found it.
 
 Use [Feature request](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=feature-request.yml)
 for new capabilities, [Discussion](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=discussion.yml)
@@ -18,7 +19,7 @@ for ideas and design tradeoffs, and [Questions](https://github.com/SpinalHDL/Vex
 for help using VexiiRiscv. Choose [Others](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=other.yml)
 only if none of the other forms fits.
 
-Only scan reports require the full history review, grouping and limits below.
+Only scan reports require the full history review, grouping and scan quota.
 Ordinary reports are welcome with whatever details you have. You can report
 a problem without a patch, a full regression run or FPGA access.
 
@@ -36,7 +37,7 @@ the declaration, submit the report and follow up in your own words.
 Be ready to explain each conclusion independently.
 
 All three items in **Human review declaration** are required. A missing
-check closes a scan report automatically on opening, editing or reopening.
+check closes a recognized scan form on opening, editing or reopening.
 Correct the original post and request another review there. The workflow
 never reopens issues.
 Missing details, including the separate **Human assessment**, prompt a
@@ -71,6 +72,12 @@ For each remaining finding, complete the [evidence and upstream review](ai-scan-
 before submission. Keep incomplete reviews local. Coordinate with maintainers
 before submitting a batch supported only by **Needs Verification**.
 
+Immediately before posting a scan report or adding scan findings to an
+existing thread, [check the upstream revision](ai-scan-report.md#check-the-upstream-revision).
+Your local HEAD must include the latest commit on the official default
+branch. Show that each finding applies to that unmodified upstream revision.
+Keep the draft local until you can confirm both.
+
 ## Grouping related findings
 
 - Use one finding for one cause. Show different instructions, exceptions,
@@ -84,7 +91,9 @@ before submitting a batch supported only by **Needs Verification**.
 
 ## Submission limits
 
-Each reporter may have **up to three open scan reports**. Only closure frees
+Each reporter may have **up to three open scan reports**. A report that
+maintainers classify with `ai-scan` counts even while you are converting
+it to the scan form. Update the original post. Only closure frees
 a slot, even for confirmed defects, known limitations or deferred work.
 There are no exemptions. The three reports open longest have priority.
 Reopened reports go to the back of the queue. Excess reports get a reminder
@@ -107,6 +116,20 @@ what remains untested. Follow the existing commit practices and
 [license](../../LICENSE). You take responsibility for your contribution. Add any
 `Signed-off-by` line yourself.
 
+## Repository contribution restrictions
+
+Maintainers can mark abusive or repeatedly noncompliant submissions with
+`bad issue`. If **six or more of your issues** in this repository currently
+carry that label, pause all contributions. Each issue counts once, open
+or closed. Pull requests do not count. This rule applies regardless of the
+form used or whether AI was involved.
+
+The workflow explains the restriction and closes new or reopened issues.
+It leaves existing threads in place. Maintainers handle pull requests,
+comments and reviews manually. Ask for a correction in the original thread
+if a label is mistaken. Once at most five issues carry the label, the
+restriction lifts for future submissions. Closed issues stay closed.
+
 ## Maintainer discretion
 
 Maintainers may request evidence, combine reports or ask for a split.
@@ -115,7 +138,7 @@ submissions or repeated attempts to bypass these rules. Correct the
 original post and request reconsideration. Maintainers handle repeated
 abuse manually.
 
-Writing style, model brand, length and AI use alone are never grounds for
-automatic rejection. [Issue triage](../../.github/ISSUE_TRIAGE.md) checks form
-completion and queue status. It cannot verify identity, human judgment or
-technical correctness.
+Writing style, model brand, length, posting frequency and AI use alone are
+never grounds for automatic rejection. [Issue triage](../../.github/ISSUE_TRIAGE.md)
+checks labels, form completion and queue status. It cannot verify how a
+problem was discovered, identity, human judgment or technical correctness.

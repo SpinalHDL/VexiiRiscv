@@ -25,3 +25,10 @@ body:
     attributes:
       label: Environment
       description: Include any known version, CPU configuration, toolchain, simulator or board details.
+  - type: checkboxes
+    id: duplicate-check
+    attributes:
+      label: Duplicate check
+      options:
+        - label: I guarantee that this issue does not duplicate any existing issues.
+          required: true

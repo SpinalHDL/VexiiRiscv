@@ -1,15 +1,19 @@
-"""Check human confirmations and the per-author limit on open scan reports."""
+"""Apply repository issue restrictions and check AI scan reports."""
 
 import json
 import os
 import re
 import subprocess
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
 SCAN = "ai-scan"
 OPEN_LIMIT = 3
+BAD_ISSUE = "bad issue"
+RESTRICT_AT = 6
+REVIEW_RATE_AT = 6
 MARKER = "<!-- vexiiriscv-issue-triage -->"
 
 # GitHub renders field labels as level-three headings. Form IDs are absent.
@@ -91,6 +95,10 @@ def visible_lines(body):
 class Form:
     missing: tuple
     unchecked: tuple
+    label_only: bool = False
+
+
+LABEL_ONLY = Form((), (), label_only=True)
 
 
 def labels(issue):
@@ -104,6 +112,8 @@ def scan_form(issue):
     if SCAN not in tags and not issue["title"].startswith("[AI scan]"):
         return None
 
+    # A maintainer can classify a report before the author converts it.
+    unformatted = LABEL_ONLY if SCAN in tags else None
     sections = {}
     current = None
     for line in visible_lines(issue["body"] or ""):
@@ -123,7 +133,7 @@ def scan_form(issue):
             # An ordinary form can quote an entire scan in its first field.
             if not sections and current in ("What went wrong?", "Question or suggestion",
                                              "Requested Feature", "Topic", "Question"):
-                return None
+                return unformatted
             if current in FIELDS or current == "Human review":
                 if current in sections:
                     raise ManualReview("Duplicate form heading.")
@@ -143,7 +153,7 @@ def scan_form(issue):
                  and {"AI disclosure", "Upstream review"} & keys
                  and {"Human assessment", DECLARATION, "Environment and commands"} & keys)
     if not signature:
-        return None
+        return unformatted
     if list(sections) != [key for key in FIELDS if key in sections]:
         raise ManualReview("Ambiguous form order.")
 
@@ -171,8 +181,10 @@ def scan_form(issue):
     return Form(tuple(missing), unchecked)
 
 
-def notice_text(form, ahead):
+def notice_text(form, ahead, action):
     if form.unchecked:
+        if action == "labeled":
+            return f"Please complete all three items in **{DECLARATION}** in the original post."
         noun = "item" if len(form.unchecked) == 1 else "items"
         items = ", ".join(map(str, form.unchecked))
         return (f"Closing because **{DECLARATION}** is incomplete ({noun} {items}). "
@@ -180,6 +192,9 @@ def notice_text(form, ahead):
                 "then request another review here.")
 
     messages = []
+    if form.label_only:
+        messages.append("This issue is marked `ai-scan`. Please update the original post "
+                        "using the AI scan report form and complete the human review yourself.")
     if form.missing:
         messages.append("Please complete " + ", ".join(form.missing) + " in the original post.")
     if ahead:
@@ -236,20 +251,44 @@ def snapshot(issue, expected_labels=None):
             labels(issue) if expected_labels is None else expected_labels)
 
 
-def earlier_reports(api, issue, action):
-    rows = api.list("issues", state="open", creator=issue["user"]["login"],
+def author_issues(api, issue):
+    """Read one author's open and closed issues, including the current one."""
+    rows = api.list("issues", state="all", creator=issue["user"]["login"],
                     sort="created", direction="asc")
-    seen = {row["number"]: row for row in rows}
-    if len(seen) != len(rows) or issue["number"] not in seen:
-        raise ManualReview("The open issue list changed or is incomplete.")
-    if snapshot(seen.pop(issue["number"])) != snapshot(issue):
+    seen = {}
+    for row in rows:
+        if "pull_request" in row or row["user"]["id"] != issue["user"]["id"]:
+            continue
+        if row["number"] in seen:
+            raise ManualReview("Duplicate issue during pagination.")
+        seen[row["number"]] = row
+    if issue["number"] not in seen or snapshot(seen[issue["number"]]) != snapshot(issue):
         raise ManualReview("Issue changed during pagination.")
+    return seen.values()
 
-    candidates = [issue]
-    for other in seen.values():
-        if ("pull_request" not in other and other["user"]["id"] == issue["user"]["id"]
-                and scan_form(other) is not None):
-            candidates.append(other)
+
+def restricted(history):
+    return sum(BAD_ISSUE in labels(row) for row in history) >= RESTRICT_AT
+
+
+def rate_summary(history, issue):
+    # Anchor the window to creation so retries and out-of-order events agree.
+    end = datetime.fromisoformat(issue["created_at"])
+    start = end - timedelta(hours=1)
+    count = 0
+    for row in history:
+        created = datetime.fromisoformat(row["created_at"])
+        if start < created and (created, row["number"]) <= (end, issue["number"]):
+            count += 1
+    if count >= REVIEW_RATE_AT:
+        return f"Manual review suggested. This author opened {count} issues within an hour. "
+    return ""
+
+
+def earlier_reports(api, issue, action, history):
+    # Changing the body cannot remove a maintainer's classification.
+    candidates = [row for row in history if row["state"] == "open"
+                  and (SCAN in labels(row) or scan_form(row) is not None)]
     if len(candidates) <= OPEN_LIMIT:
         return []
 
@@ -260,7 +299,7 @@ def earlier_reports(api, issue, action):
             break
         events = api.list(f"issues/{report['number']}/events")
         key = opening_key(report, events)
-        if action == "reopened" and report is issue and not key[1]:
+        if action == "reopened" and report["number"] == issue["number"] and not key[1]:
             raise ManualReview("The reopening is not visible in issue history yet.")
         first = sorted([*first, key])[:OPEN_LIMIT]
     numbers = [number for _, _, number in first]
@@ -275,35 +314,17 @@ def find_notice(comments):
     return notices[0] if notices else None
 
 
-def triage(api, event):
-    action = event["action"]
-    if action not in {"opened", "edited", "reopened"}:
-        return "No check for this event."
-    original = event["issue"]
-    path = f"issues/{int(original['number'])}"
-    issue = api.request(path)
-    if issue["user"]["id"] != original["user"]["id"]:
-        raise ManualReview("Issue author changed.")
-    form = scan_form(issue)
-    if form is None:
-        return "No open, recognizable scan form. No changes."
-
+def update_issue(api, issue, message, *, add_scan=False, close_for=None):
+    path = f"issues/{int(issue['number'])}"
     expected = labels(issue)
-    if SCAN not in expected and not any(row["name"] == SCAN for row in api.list("labels")):
-        raise ManualReview("Create the ai-scan label first.")
-
-    # An incomplete checklist is independent of the author's other reports.
-    ahead = [] if form.unchecked else earlier_reports(api, issue, action)
-    message = notice_text(form, ahead)
     notice = find_notice(api.list(path + "/comments"))
 
     def recheck():
         live = api.request(path)
         if snapshot(live) != snapshot(issue, expected):
             raise ManualReview("Issue changed during triage. Recheck the current state.")
-        return live
 
-    if SCAN not in expected:
+    if add_scan:
         recheck()
         api.request(path + "/labels", "POST", {"labels": [SCAN]})
         expected.add(SCAN)
@@ -317,13 +338,70 @@ def triage(api, event):
             recheck()
             api.request(f"issues/comments/{int(notice['id'])}", "PATCH", {"body": body})
 
-    if form.unchecked:
-        live_form = scan_form(recheck())
-        if not live_form or live_form.unchecked != form.unchecked:
-            raise ManualReview(f"{DECLARATION} changed. Skipping closure.")
+    if close_for:
+        if close_for == BAD_ISSUE and not restricted(author_issues(api, issue)):
+            raise ManualReview("The author restriction no longer applies. Skipping closure.")
+        recheck()
         api.request(path, "PATCH", {"state": "closed"})
+        if close_for == BAD_ISSUE:
+            return f"Closed after notice for reaching the `{BAD_ISSUE}` threshold."
         return f"Closed after notice for an incomplete {DECLARATION}."
     return message or "Form complete and eligible for review."
+
+
+def triage(api, event):
+    action = event["action"]
+    if action not in {"opened", "edited", "reopened", "labeled"}:
+        return "No check for this event."
+    if action == "labeled" and event["label"]["name"] != SCAN:
+        return "Unrelated label. No changes."
+    original = event["issue"]
+    issue = api.request(f"issues/{int(original['number'])}")
+    if "pull_request" in issue or issue["state"] != "open":
+        return "No open issue. No changes."
+    author = issue["user"]
+    if (not author or not author["id"] or not author["login"] or author["login"] == "ghost"
+            or issue["number"] != original["number"] or author["id"] != original["user"]["id"]):
+        raise ManualReview("Cannot confirm the original issue and author.")
+    if action == "labeled" and SCAN not in labels(issue):
+        return "Scan label removed. No changes."
+
+    summary = ""
+    history = None
+    catalog = None
+    if action in {"opened", "reopened"}:
+        history = author_issues(api, issue)
+        if action == "opened":
+            summary = rate_summary(history, issue)
+        catalog = {row["name"] for row in api.list("labels")}
+        if BAD_ISSUE not in catalog:
+            summary += f"Create the `{BAD_ISSUE}` label to enable repository restrictions. "
+        elif restricted(history):
+            message = ("This repository closes new and reopened issues from authors with "
+                       f"at least {RESTRICT_AT} issues labeled `{BAD_ISSUE}`, including closed issues. "
+                       "Ask a maintainer here to review any incorrect labels.")
+            return summary + update_issue(api, issue, message, close_for=BAD_ISSUE)
+
+    form = scan_form(issue)
+    if form is None and action == "labeled":
+        form = LABEL_ONLY
+    if form is None:
+        return summary + "No recognizable scan report. No changes."
+
+    add_scan = SCAN not in labels(issue)
+    if add_scan:
+        if catalog is None:
+            catalog = {row["name"] for row in api.list("labels")}
+        if SCAN not in catalog:
+            raise ManualReview("Create the ai-scan label first.")
+    ahead = []
+    if not form.unchecked:
+        if history is None:
+            history = author_issues(api, issue)
+        ahead = earlier_reports(api, issue, action, history)
+    close_for = DECLARATION if form.unchecked and action != "labeled" else None
+    return summary + update_issue(api, issue, notice_text(form, ahead, action),
+                                  add_scan=add_scan, close_for=close_for)
 
 
 def main():
@@ -334,7 +412,6 @@ def main():
         result = f"Manual review needed. {error}"
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         result = "Manual review needed. Check the event, API responses and runner setup."
-    print(result)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
         print(result, file=output)
 

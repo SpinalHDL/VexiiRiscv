@@ -50,7 +50,10 @@ body:
     id: environment
     attributes:
       label: Environment and commands
-      description: Give commits, edits, configuration, tools, build and run commands and active checks once.
+      description: |
+        Before posting, check that local HEAD includes the latest upstream default branch tip.
+        Give the branch, both SHAs, UTC check time, local changes and evidence on unmodified upstream.
+        Include configuration, tools, build and run commands and active checks once.
     validations:
       required: true
   - type: textarea
