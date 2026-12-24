@@ -38,7 +38,10 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
   val CMB_DATA = 0x108
   val RANDOM = 0xA8
 
-  val cmp = Array.fill(mti.size)(BigInt("FFFFFFFFFFFFFFFF", 16))
+  val timerMask = BigInt("FFFFFFFFFFFFFFFF", 16)
+  val cmp = Array.fill(mti.size)(timerMask)
+  var timeOffset = BigInt(0)
+  def mtime : BigInt = (getClintTime() + timeOffset) & timerMask
   val cmb = new {
     var mem : SparseMemory = null
     var address = 0l
@@ -52,7 +55,7 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
   if (mti.nonEmpty) {
     require(cd != null, "A clock domain is required when timer interrupt outputs are provided")
     cd.onSamplings {
-      val time = getClintTime()
+      val time = mtime
       mti.zip(cmp).foreach { case (interrupt, compare) => interrupt #= compare <= time }
     }
   }
@@ -132,6 +135,17 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
             case _ => return true
           }
         }
+        case address if address >= CLINT_TIME && address < CLINT_TIME + 8 => {
+          val ticks = getClintTime()
+          val current = ticks + timeOffset
+          val value = (data.size, address) match {
+            case (4, CLINT_TIME) => (current & BigInt("FFFFFFFF00000000", 16)) | (raw & 0xFFFFFFFFL)
+            case (4, CLINT_TIMEH) => (current & 0xFFFFFFFFL) | (raw << 32)
+            case (8, CLINT_TIME) => raw
+            case _ => return true
+          }
+          timeOffset = (value - ticks) & timerMask
+        }
         case IO_FAULT_ADDRESS => {
           return true
         }
@@ -163,8 +177,12 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
         case GETC => getc(data)
         case GETC_EMPTY => getcEmpty(data)
         case RANDOM => simRandom.nextBytes(data)
-        case CLINT_TIME => readLong(getClintTime().toLong)
-        case CLINT_TIMEH => readLong((getClintTime() >> 32).toLong)
+        case address if address >= CLINT_BASE && address < CLINT_CMP =>
+          val hartId = (address - CLINT_BASE) / 4
+          if (hartId >= msi.size) return true
+          if (msi(hartId).toBoolean) data(0) = 1
+        case CLINT_TIME => readLong(mtime.toLong)
+        case CLINT_TIMEH => readLong((mtime >> 32).toLong)
         case CMB_DATA => cmb.mem.readBytes(cmb.address, data.size, data, 0)
         case _ => {
           val message = f"In PeripheralEmulator, invalid read at address 0x$address%x"

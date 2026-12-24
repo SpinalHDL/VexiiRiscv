@@ -371,12 +371,6 @@ class TestOptions {
       probe.enabled = withProbe
       probe.trace = false
       val hartId = probe.hartsIds.head
-      val host = dut.host[PrivilegedPlugin]
-
-      cd.onSamplings {
-        host.logic.rdtime #= probe.cycle
-      }
-
 
       dut.host.get[LsuPlugin].filter(_.withLlcFlush).foreach { p =>
         val bus = p.logic.llcBus
@@ -553,6 +547,10 @@ class TestOptions {
       cmb.mem = mem
     }
     peripheral.withStdIn = withStdIn
+    cd.onSamplings {
+      val time = peripheral.mtime
+      hosts.foreach(_.logic.rdtime #= time)
+    }
 
     val manager = IoDeviceManager()
 
