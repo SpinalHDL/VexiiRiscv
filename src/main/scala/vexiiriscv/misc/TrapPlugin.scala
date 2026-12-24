@@ -687,7 +687,6 @@ class TrapPlugin(val trapAt : Int, val recordHtinst : Boolean) extends FiberPlug
                 val writeHtinst = List(
                   CSR.MCAUSE_ENUM.LOAD_MISALIGNED,
                   CSR.MCAUSE_ENUM.STORE_MISALIGNED,
-                  CSR.MCAUSE_ENUM.INSTRUCTION_ACCESS_FAULT,
                   CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT,
                   CSR.MCAUSE_ENUM.STORE_ACCESS_FAULT,
                   CSR.MCAUSE_ENUM.LOAD_PAGE_FAULT,
