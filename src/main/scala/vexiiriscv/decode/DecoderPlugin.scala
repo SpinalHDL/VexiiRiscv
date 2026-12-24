@@ -21,6 +21,8 @@ import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
 class DecoderPlugin(var decodeAt : Int) extends FiberPlugin with DecoderService with CompletionService with ForgetSource{
+  // AlignerPlugin feeds decode stage 0 directly; decoding must start one stage later.
+  assert(decodeAt > 0, s"DecoderPlugin.decodeAt=$decodeAt must be after the aligner output at decode stage 0")
 
   def getForgetPort() = logic.forgetPort
   override def getCompletions(): Seq[Flow[CompletionPayload]] = logic.laneLogic.map(_.completionPort)
