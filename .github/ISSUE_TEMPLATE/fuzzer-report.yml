@@ -1,18 +1,19 @@
-name: AI scan report
-description: Report related findings from a deliberate AI search for unknown defects.
-title: "[AI scan] "
+name: Fuzzer report
+description: Report findings from a deliberate search for unknown bugs with AI or automated tools.
+title: "[Fuzzer] "
 labels: [ai-scan]
 body:
   - type: markdown
     attributes:
       value: |
-        Read the [AI policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md)
+        Read the [contribution policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md)
         and [report guide](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-scan-report.md).
+        Review each finding yourself. A tool warning alone is insufficient.
         Name the subsystem or mechanism and the observation in the title.
-        Keep at most three scan reports open at a time.
+        Keep at most three Fuzzer reports open across all tools.
         Check with maintainers before including more than five findings in a report.
         An incomplete **Human review declaration** closes the report on opening, editing or reopening.
-        For a failure during use, choose [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml).
+        For failures during normal use, builds or routine tests, choose [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml).
   - type: textarea
     id: assessment
     attributes:
@@ -39,11 +40,28 @@ body:
         | --- | --- | --- | --- | --- | --- |
     validations:
       required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Discovery source
+      description: Select all methods that helped uncover the findings. Choose Fuzzer only if you used fuzzing.
+      multiple: true
+      options:
+        - LLM
+        - Static analyzer
+        - Fuzzer
+        - Differential testing tool
+        - Formal verification tool
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: disclosure
     attributes:
-      label: AI disclosure
-      description: List tools, visible models and versions, assisted steps, scope and gaps. Use undisclosed for hidden details.
+      label: Tool disclosure
+      description: |
+        List tools, versions, methods, settings, scope and limitations. Explain any Other selection.
+        For AI assistance, include visible models, versions and steps. Use undisclosed for hidden details.
     validations:
       required: true
   - type: textarea

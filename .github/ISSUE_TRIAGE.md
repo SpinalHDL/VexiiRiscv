@@ -6,10 +6,11 @@ Read the [contribution policy](../doc/contributing/ai-policy.md) before deployme
 
 Create two repository labels. No repository variables are required.
 
-- **`ai-scan`** identifies a scan report. The [workflow](workflows/issue-triage.yml)
-  can add it to a recognizable scan form. Maintainers can also apply it to
-  a misfiled report to request conversion in place and count it toward the
-  three open reports. Applying the label alone never closes the issue.
+- **`ai-scan`** covers all Fuzzer reports, including those without AI.
+  The [workflow](workflows/issue-triage.yml) can add it to a recognized
+  report. Maintainers can apply it to a misfiled report to request conversion
+  in place and count it toward the limit of three. Applying the label alone
+  never closes the issue.
 - **`bad issue`** records a maintainer decision. The workflow never adds it.
   Check existing uses before enabling triage. Remove mistaken labels to
   correct the count. If the label is missing, the run summary reports that
@@ -35,18 +36,25 @@ also prompts manual review in the run summary only. Frequency alone never
 triggers a comment, label or closure. Neither count includes pull requests.
 The workflow cannot block an account. Handle other contributions manually.
 
-## Scan reports
+## Fuzzer reports
 
-On opening, editing or reopening a recognized scan form, the workflow
+The workflow checks the form structure together with the `ai-scan` label
+or a title starting with `[Fuzzer]` or `[AI scan]`. Both formats share
+the same queue. New reports require **Discovery source** and **Tool disclosure**.
+Older reports with **AI disclosure** do not need a **Discovery source**.
+If both the old prefix and the **AI disclosure** heading are gone, the
+workflow checks a labeled report against the current form.
+
+On opening, editing or reopening a recognized report, the workflow
 checks the three items in **Human review declaration**. A missing
 check triggers a notice and automatic closure, even for an excess report.
 The reporter can correct the original post and request another review.
 The workflow never reopens issues.
 
-Missing **Human assessment**, other missing fields and excess reports only
-prompt a reminder. The workflow maintains one notice per issue. It does not
-judge evidence or confirm identity, discovery method or upstream alignment.
-It skips legacy form checks and flags mixed review formats in the summary.
+Other missing fields and excess reports prompt a reminder only. The workflow
+maintains one notice per issue. It cannot judge evidence or confirm identity,
+discovery method or upstream alignment. It skips the old **Human review**
+format and flags mixed formats in the summary.
 
 Runs queue by original author with `queue: max` (up to 100 pending).
 Each author has three slots. The workflow orders reports by creation or
@@ -62,4 +70,4 @@ removing the sixth label lets a subsequent issue stay open. Apply
 `ai-scan` to a regular report and verify the conversion reminder.
 Check the Actions summary for missing labels, ambiguous forms or API
 errors. After fixing the problem, rerun the failed check on the original
-event. Editing a scan report also refreshes its form checks.
+event. Editing a Fuzzer report also refreshes its form checks.

@@ -41,10 +41,11 @@ Start a scan only when explicitly asked to look for new bugs. Bound it by
 subsystem and configuration. Record coverage and omissions. During ordinary
 development or review, note unrelated findings without expanding the task.
 
-#### Preparing an AI scan report
+#### Preparing a Fuzzer report
 
-Only start this workflow when explicitly asked to prepare a scan finding
-for publication. Follow the [AI contribution policy](doc/contributing/ai-policy.md).
+Start this workflow only when explicitly asked to prepare a public report
+of findings from a deliberate search with AI or automated tools. Follow the
+[contribution policy](doc/contributing/ai-policy.md).
 
 1. Check the tested revision, active plugins and target specification against
    [known limitations](doc/contributing/known-limitations.md). Compare existing VexiiRiscv
@@ -61,7 +62,8 @@ for publication. Follow the [AI contribution policy](doc/contributing/ai-policy.
    Share the index across the batch and record each finding's results.
    Keep incomplete searches local.
 4. Draft only the new evidence for an existing thread. For a new group, use
-   the [report guide](doc/contributing/ai-scan-report.md) and [scan form](.github/ISSUE_TEMPLATE/ai-bug-report.yml).
+   the [report guide](doc/contributing/ai-scan-report.md) and [Fuzzer report](.github/ISSUE_TEMPLATE/fuzzer-report.yml).
+   Record the discovery sources and tools. A warning alone is insufficient.
    Leave the human assessment empty and all confirmations unchecked.
 5. Before handing off a report or follow-up for publication, [check the
    current upstream revision](doc/contributing/ai-scan-report.md#check-the-upstream-revision).
@@ -76,9 +78,10 @@ and [LiteX examples](doc/litex). Capture the version, command, configuration,
 expected result and relevant output. Prefer a working example or a documentation
 correction.
 
-For a bug encountered during use, collect the available details for a
-[bug report](.github/ISSUE_TEMPLATE/bug-report.yml). Later AI assistance
-with diagnosis or translation does not change the route. A PR is optional.
+For failures during use, routine builds or existing regression tests,
+collect the available details for a [bug report](.github/ISSUE_TEMPLATE/bug-report.yml).
+Later use of tools for diagnosis, reproduction or translation does not
+change the route. A PR is optional.
 
 Use [Feature request](.github/ISSUE_TEMPLATE/feature-request.yml) for new
 capabilities, [Discussion](.github/ISSUE_TEMPLATE/discussion.yml) for ideas
@@ -86,15 +89,15 @@ and design tradeoffs, and [Questions](.github/ISSUE_TEMPLATE/questions.yml)
 for help using VexiiRiscv. Choose [Others](.github/ISSUE_TEMPLATE/other.yml)
 only if none of these four categories fits.
 
-## AI-Assisted Contributions
+## Contributions using AI or automated tools
 
 Before drafting a public bug report, establish how the problem was first
-found. If unclear, ask the reporter. Route deliberate AI searches through
-the [scan workflow](#preparing-an-ai-scan-report), even after independent
-reproduction or a rewrite.
+found. If unclear, ask the reporter. Route deliberate searches with AI
+or automated tools through the [Fuzzer report workflow](#preparing-a-fuzzer-report),
+even after independent reproduction or a rewrite.
 
-Follow the [AI contribution policy](doc/contributing/ai-policy.md) when preparing
-work for publication. Record [AI assistance](doc/contributing/ai-policy.md#disclosure),
+Follow the [contribution policy](doc/contributing/ai-policy.md) when preparing
+work for publication. Record [tool use](doc/contributing/ai-policy.md#disclosure),
 actual tests and gaps. Never fabricate evidence. Leave personal assessments,
 review, declarations, sign-off, publication and follow-up to the human contributor.
 

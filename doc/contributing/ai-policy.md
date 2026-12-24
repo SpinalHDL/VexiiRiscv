@@ -1,17 +1,20 @@
-# AI contribution policy
+# Contribution policy for AI and automated tools
 
 ## Scope
 
 Use AI to investigate, write tests, translate, organize evidence or draft changes.
 When reporting a bug, choose the form by **how you found the problem**.
 
-- If you encountered a failure while using VexiiRiscv, use the
-  [bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml),
-  even if you later used AI to diagnose or describe it.
-- If you deliberately used AI to look for unknown defects, use the
-  [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml).
-  Reproducing the finding yourself, writing a new test or rewriting the
-  report does not change how you found it.
+- For a failure during normal use, a routine build or an existing regression
+  test, use the [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml).
+  Later use of tools to reproduce, diagnose or describe it does not change
+  the reporting route.
+- Use the [Fuzzer report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=fuzzer-report.yml)
+  if you deliberately used AI or an automated tool to look for unknown bugs.
+  In this project, `[Fuzzer]` covers LLMs, static analyzers, fuzzers,
+  differential testing, formal verification and other automated searches.
+  Independent reproduction, new tests or a human rewrite do not change
+  how you found the problem.
 
 Use [Feature request](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=feature-request.yml)
 for new capabilities, [Discussion](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=discussion.yml)
@@ -19,7 +22,7 @@ for ideas and design tradeoffs, and [Questions](https://github.com/SpinalHDL/Vex
 for help using VexiiRiscv. Choose [Others](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=other.yml)
 only if none of the other forms fits.
 
-Only scan reports require the full history review, grouping and scan quota.
+Only Fuzzer reports require the full history review, grouping and shared quota.
 Ordinary reports are welcome with whatever details you have. You can report
 a problem without a patch, a full regression run or FPGA access.
 
@@ -36,25 +39,25 @@ discussions and added value. Write the human assessment yourself, complete
 the declaration, submit the report and follow up in your own words.
 Be ready to explain each conclusion independently.
 
-All three items in **Human review declaration** are required. A missing
-check closes a recognized scan form on opening, editing or reopening.
-Correct the original post and request another review there. The workflow
-never reopens issues.
-Missing details, including the separate **Human assessment**, prompt a
-request for corrections only.
+All three items in **Human review declaration** are required. The workflow
+closes a recognized Fuzzer report on opening, editing or reopening if any
+item is unchecked. Correct the original post and request another review
+there. The workflow never reopens issues. Other missing details, including
+the separate **Human assessment**, prompt a request for corrections only.
 
-Agents must leave the assessment and confirmations to you. They must never
-invent results, sign, post on your behalf, create issues in bulk, reopen them
-automatically or answer maintainers for you. Project triage notices speak
-only for the workflow.
+Agents and automated tools must leave the assessment and confirmations to
+you. They must never invent results, sign, post on your behalf, create issues
+in bulk, reopen them automatically or answer maintainers for you. Project
+triage notices speak only for the workflow.
 
 ## Disclosure
 
 For published contributions, name each AI tool, its visible model and version,
 and the steps it helped with. Use `undisclosed` for details the provider hides.
-Local work needs no disclosure.
+For Fuzzer reports, also [identify the discovery tools](ai-scan-report.md#shared-details)
+and their limitations, even if no AI was involved. Local work needs no disclosure.
 
-## Before opening a scan report
+## Before opening a Fuzzer report
 
 Check the tested revision, active configuration, target specifications and
 [known limitations](known-limitations.md). Check existing issues, PRs and
@@ -68,12 +71,14 @@ changed, such as a regression, a newly affected configuration or impact,
 an independent cause, a cheaper design or comparable timing and resource
 measurements. A shared module name alone does not establish a duplicate.
 
-For each remaining finding, complete the [evidence and upstream review](ai-scan-report.md)
-before submission. Keep incomplete reviews local. Coordinate with maintainers
+Tool output alone does not establish a defect. For each remaining finding,
+meet one of the [four evidence classes](ai-scan-report.md#findings) and
+complete the [upstream review](ai-scan-report.md#shared-details) before
+submission. Keep incomplete reviews local. Coordinate with maintainers
 before submitting a batch supported only by **Needs Verification**.
 
-Immediately before posting a scan report or adding scan findings to an
-existing thread, [check the upstream revision](ai-scan-report.md#check-the-upstream-revision).
+Immediately before sharing these findings in a new or existing thread,
+[check the upstream revision](ai-scan-report.md#check-the-upstream-revision).
 Your local HEAD must include the latest commit on the official default
 branch. Show that each finding applies to that unmodified upstream revision.
 Keep the draft local until you can confirm both.
@@ -91,9 +96,10 @@ Keep the draft local until you can confirm both.
 
 ## Submission limits
 
-Each reporter may have **up to three open scan reports**. A report that
+Each reporter may have **up to three open Fuzzer reports** across all
+discovery sources, including existing `[AI scan]` reports. A report that
 maintainers classify with `ai-scan` counts even while you are converting
-it to the scan form. Update the original post. Only closure frees
+it to the Fuzzer report form. Update the original post. Only closure frees
 a slot, even for confirmed defects, known limitations or deferred work.
 There are no exemptions. The three reports open longest have priority.
 Reopened reports go to the back of the queue. Excess reports get a reminder
@@ -121,8 +127,7 @@ what remains untested. Follow the existing commit practices and
 Maintainers can mark abusive or repeatedly noncompliant submissions with
 `bad issue`. If **six or more of your issues** in this repository currently
 carry that label, pause all contributions. Each issue counts once, open
-or closed. Pull requests do not count. This rule applies regardless of the
-form used or whether AI was involved.
+or closed. Pull requests do not count. This rule applies to all forms and tools.
 
 The workflow explains the restriction and closes new or reopened issues.
 It leaves existing threads in place. Maintainers handle pull requests,
@@ -138,7 +143,7 @@ submissions or repeated attempts to bypass these rules. Correct the
 original post and request reconsideration. Maintainers handle repeated
 abuse manually.
 
-Writing style, model brand, length, posting frequency and AI use alone are
+Writing style, tool choice, length, posting frequency and AI use alone are
 never grounds for automatic rejection. [Issue triage](../../.github/ISSUE_TRIAGE.md)
 checks labels, form completion and queue status. It cannot verify how a
 problem was discovered, identity, human judgment or technical correctness.

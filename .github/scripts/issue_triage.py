@@ -1,4 +1,4 @@
-"""Apply repository issue restrictions and check AI scan reports."""
+"""Apply repository issue restrictions and check Fuzzer reports."""
 
 import json
 import os
@@ -18,16 +18,19 @@ MARKER = "<!-- vexiiriscv-issue-triage -->"
 
 # GitHub renders field labels as level-three headings. Form IDs are absent.
 DECLARATION = "Human review declaration"
-FIELDS = (
+OVERVIEW_FIELDS = (
     "Human assessment",
     "Summary",
     "Finding overview",
-    "AI disclosure",
+)
+DETAIL_FIELDS = (
     "Environment and commands",
     "Upstream review",
     "Findings",
     DECLARATION,
 )
+FIELDS = OVERVIEW_FIELDS + ("Discovery source", "Tool disclosure") + DETAIL_FIELDS
+AI_SCAN_FIELDS = OVERVIEW_FIELDS + ("AI disclosure",) + DETAIL_FIELDS
 CHECKS = (
     "I reviewed each finding's evidence and limitations.",
     "I checked for duplicates, known limitations and tradeoffs, then grouped related findings.",
@@ -109,7 +112,8 @@ def scan_form(issue):
     tags = labels(issue)
     if "pull_request" in issue or issue["state"] != "open":
         return None
-    if SCAN not in tags and not issue["title"].startswith("[AI scan]"):
+    old_title = issue["title"].startswith("[AI scan]")
+    if SCAN not in tags and not old_title and not issue["title"].startswith("[Fuzzer]"):
         return None
 
     # A maintainer can classify a report before the author converts it.
@@ -134,7 +138,7 @@ def scan_form(issue):
             if not sections and current in ("What went wrong?", "Question or suggestion",
                                              "Requested Feature", "Topic", "Question"):
                 return unformatted
-            if current in FIELDS or current == "Human review":
+            if current in FIELDS or current in ("AI disclosure", "Human review"):
                 if current in sections:
                     raise ManualReview("Duplicate form heading.")
                 sections[current] = []
@@ -143,19 +147,23 @@ def scan_form(issue):
         elif current in sections and line.lower() != "_no response_":
             sections[current].append(line)
 
-    # Require the new form structure even when a label or prefix is present.
+    # A label or title alone cannot establish that a declaration is missing.
     keys = sections.keys()
     if "Human review" in keys:
         if DECLARATION in keys:
             raise ManualReview("Mixed review formats.")
         return None
+    new_fields = {"Discovery source", "Tool disclosure"} & keys
     signature = ({"Finding overview", "Findings"} & keys
-                 and {"AI disclosure", "Upstream review"} & keys
+                 and (new_fields or {"AI disclosure", "Upstream review"} & keys)
                  and {"Human assessment", DECLARATION, "Environment and commands"} & keys)
     if not signature:
         return unformatted
-    if list(sections) != [key for key in FIELDS if key in sections]:
-        raise ManualReview("Ambiguous form order.")
+    # Prefer the rendered fields over a title the reporter can change.
+    old_form = not new_fields and ("AI disclosure" in keys or old_title)
+    fields = AI_SCAN_FIELDS if old_form else FIELDS
+    if list(sections) != [key for key in fields if key in sections]:
+        raise ManualReview("Mixed forms or ambiguous field order.")
 
     # Pasting the form's table header or example block leaves the field empty.
     overview = sections.get("Finding overview", [])
@@ -164,7 +172,7 @@ def scan_form(issue):
         del sections["Finding overview"]
     if "#### F1 — Mechanism (evidence class)" in sections.get("Findings", []):
         del sections["Findings"]
-    missing = [key for key in FIELDS[:-1] if not sections.get(key)]
+    missing = [key for key in fields[:-1] if not sections.get(key)]
     checked = {}
     review = sections.get(DECLARATION, [])
     for line in review:
@@ -194,12 +202,12 @@ def notice_text(form, ahead, action):
     messages = []
     if form.label_only:
         messages.append("This issue is marked `ai-scan`. Please update the original post "
-                        "using the AI scan report form and complete the human review yourself.")
+                        "using the Fuzzer report form and complete the human review yourself.")
     if form.missing:
         messages.append("Please complete " + ", ".join(form.missing) + " in the original post.")
     if ahead:
         refs = ", ".join(f"#{number}" for number in ahead)
-        messages.append(f"Keep at most {OPEN_LIMIT} scan reports open at a time. "
+        messages.append(f"Keep at most {OPEN_LIMIT} Fuzzer reports open across all tools. "
                         f"{refs} have priority. Add related evidence to the relevant report "
                         "or wait for a slot and edit this issue.")
     return " ".join(messages)
@@ -364,7 +372,7 @@ def triage(api, event):
             or issue["number"] != original["number"] or author["id"] != original["user"]["id"]):
         raise ManualReview("Cannot confirm the original issue and author.")
     if action == "labeled" and SCAN not in labels(issue):
-        return "Scan label removed. No changes."
+        return "The `ai-scan` label was removed. No changes."
 
     summary = ""
     history = None
@@ -386,7 +394,7 @@ def triage(api, event):
     if form is None and action == "labeled":
         form = LABEL_ONLY
     if form is None:
-        return summary + "No recognizable scan report. No changes."
+        return summary + "No recognizable Fuzzer report. No changes."
 
     add_scan = SCAN not in labels(issue)
     if add_scan:

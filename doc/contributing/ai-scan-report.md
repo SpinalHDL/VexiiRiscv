@@ -1,8 +1,9 @@
-# Preparing an AI scan report
+# Preparing a Fuzzer report
 
-Follow the [AI contribution policy](ai-policy.md) before drafting. For a
-new [scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml), use
-`[AI scan] <subsystem or mechanism> - <observed behavior>`. The reporter
+Use the [Fuzzer report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=fuzzer-report.yml)
+for deliberate searches with AI or automated tools. Follow the
+[contribution policy](ai-policy.md) before drafting. Title the report
+`[Fuzzer] <subsystem or mechanism> - <observed behavior>`. The reporter
 completes **Human assessment** and **Human review declaration** personally.
 In machine drafts, leave the assessment blank and all three boxes unchecked.
 
@@ -19,8 +20,13 @@ shares one mechanism but gives each finding its own evidence.
 
 ## Shared details
 
-- **AI disclosure**. List each tool, visible model and version, assisted
-  steps, scan method, scope and omissions. Mark hidden details `undisclosed`.
+- **Discovery source**. Select every method that helped uncover the findings.
+  Select **Fuzzer** only if fuzzing contributed. If the sources differ by
+  finding, identify them by finding ID.
+- **Tool disclosure**. Name each tool and version, including any **Other**
+  selection. Describe the method, configuration, coverage and limitations.
+  For AI assistance, include the visible model, version and steps it helped
+  with. Mark hidden details `undisclosed`.
 - **Environment and commands**. Include the [upstream check](#check-the-upstream-revision)
   once for the report. Give the tested commit and edits, submodule
   revisions and edits, tools and versions, environment overrides, XLEN,
@@ -42,7 +48,7 @@ shares one mechanism but gives each finding its own evidence.
 
 For all four evidence classes, check the official default branch just before
 handing off a public draft and again immediately before posting. This
-read-only remote lookup is for scan publication only.
+read-only remote lookup applies only when preparing or posting Fuzzer reports.
 
 ```sh
 git ls-remote --symref https://github.com/SpinalHDL/VexiiRiscv.git HEAD
@@ -75,6 +81,9 @@ upstream applicability is unclear. Do not automatically fetch, switch
 branches or update submodules.
 
 ## Findings
+
+Classify each finding by its evidence, regardless of how you found it.
+A tool warning alone does not qualify, even for **Needs Verification**.
 
 Use a fourth-level heading such as `#### F1 — Queue drain (Reproduced)`
 for each entry in **Findings**. Repeat the following details for each ID.

@@ -64,15 +64,15 @@ If you want to know what else you can do with sbt, please refer to the complete 
 
 ## Contributing
 
-Read the [AI contribution policy](doc/contributing/ai-policy.md) and check
+Read the [contribution policy](doc/contributing/ai-policy.md) and check
 [known limitations](doc/contributing/known-limitations.md).
 
-- [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml) for failures encountered during use.
+- [Fuzzer report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=fuzzer-report.yml) for findings from deliberate searches with AI or automated tools. See the [report guide](doc/contributing/ai-scan-report.md).
+- [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml) for failures during normal use, builds or routine regression tests.
 - [Feature request](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=feature-request.yml) for new capabilities, such as ISA extensions or peripheral integration.
 - [Discussion](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=discussion.yml) for ideas, design tradeoffs and project direction.
 - [Questions](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=questions.yml) for help using VexiiRiscv. Beginners are welcome.
 - [Others](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=other.yml) for topics that do not fit these categories.
-- [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml) for deliberate AI searches. See the [report guide](doc/contributing/ai-scan-report.md).
 
 ## Rebuild the Docker container
 

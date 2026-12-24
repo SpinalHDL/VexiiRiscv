@@ -4,8 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        For deliberate AI searches, use the [AI scan report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=ai-bug-report.yml).
-        See the [AI policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md).
+        If you used AI or automated tools to look for unknown bugs, use the [Fuzzer report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=fuzzer-report.yml).
+        See the [contribution policy](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-policy.md).
   - type: textarea
     id: question
     attributes:
