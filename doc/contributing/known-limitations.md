@@ -30,6 +30,13 @@ describe a concrete use case.
 Support for the RISC-V Advanced Interrupt Architecture (AIA) is
 [experimental](../../README.md#various-features-status).
 
+VexiiRiscv will continue to provide `mtopi`, `stopi` (with S), and
+`vstopi` (with H) even when AIA is disabled. These
+[CSRs](../../src/main/scala/vexiiriscv/misc/PrivilegedPlugin.scala) require
+minimal additional hardware and allow software to reuse the same
+interrupt handling code across configurations. Their presence alone
+does not imply AIA support.
+
 ## Cache-Block Management (Zicbom)
 
 Zicbom 1.0 allows a flush in place of `cbo.clean` or `cbo.inval`.
