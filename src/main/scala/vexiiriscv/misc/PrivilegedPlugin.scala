@@ -639,6 +639,8 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
         val misa = misaMxl | misaExt
         api.read(U(misa, XLEN bits), CSR.MISA) // MRW ISA and extensions
 
+        api.allowCsr(CSR.MCONFIGPTR, True)
+
         val status = new api.Csr(CSR.MSTATUS) {
           val mie, mpie = RegInit(False)
           val mpp = p.withUser.mux(RegInit(U"00"), U"11")

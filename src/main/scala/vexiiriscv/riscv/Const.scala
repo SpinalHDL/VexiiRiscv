@@ -153,6 +153,7 @@ object CSR {
   def MARCHID   = 0xF12 // MRO Architecture ID.
   def MIMPID    = 0xF13 // MRO Implementation ID.
   def MHARTID   = 0xF14 // MRO Hardware thread ID.Machine Trap Setup
+  def MCONFIGPTR = 0xF15 // MRO Pointer to configuration data structure
   def MSTATUS   = 0x300 // MRW Machine status register.
   def MISA      = 0x301 // MRW ISA and extensions
   def MEDELEG   = 0x302 // MRW Machine exception delegation register.
