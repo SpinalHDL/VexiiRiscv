@@ -4,9 +4,9 @@ Read the [contribution policy](../doc/contributing/ai-policy.md) before deployme
 
 ## Setup
 
-Create both labels before deployment. No repository variables are required.
+Check the repository labels before deployment. No repository variables are required.
 
-- **`fuzzer`** identifies reports that count toward the limit of three.
+- **`fuzzer`** identifies reports from automated searches.
   The form applies it and the [workflow](workflows/issue-triage.yml) adds
   it to reports identified by title. Maintainers can apply it to a misfiled
   report to request conversion in place.
@@ -14,6 +14,9 @@ Create both labels before deployment. No repository variables are required.
   maintainers or by the workflow. The workflow adds it only when the entire
   human review section is absent. Check existing uses before deployment.
   Only maintainers decide when to remove it, including after corrections.
+- Maintainers use `bug`, `duplicate`, `invalid`, `wontfix` or `delayed` to
+  [record an initial decision](../doc/contributing/ai-policy.md#submission-limits).
+  Keep `fuzzer` on these reports. The workflow never applies decision labels.
 
 Allow GitHub-hosted runners with `contents: read` and `issues: write` for
 `GITHUB_TOKEN`. No PAT is needed. Deploy the forms, workflow and script
@@ -43,8 +46,8 @@ On opening, editing or reopening by anyone, an open issue qualifies if it
 has the `fuzzer` label or its title starts with `[Fuzzer]` or `[AI scan]`.
 Prefix matching ignores case and leading whitespace. The workflow adds
 and verifies `fuzzer` before checking the declaration or author history.
-Renaming the issue leaves the label in place. Adding a label alone does
-not run triage. A manually classified issue counts toward the quota.
+Renaming the issue leaves the label in place. Label changes alone do not
+run triage. Each check uses the current repository labels.
 
 Use one level-two or level-three **Human review declaration** heading and
 only the three checked items from the [current form](ISSUE_TEMPLATE/fuzzer-report.yml).
@@ -59,12 +62,16 @@ The declaration takes priority over author history and quota.
   author restriction still applies. Other missing fields appear only in
   the run summary.
 
-Runs queue by original author with `queue: max` (up to 100 pending).
-The three longest-open reports have priority. Use creation or latest
-reopening time, with new reports ahead of reopens in the same second,
-then issue number. Close later reports without adding `bad issue`.
-Only closure frees a slot. After a slot opens, a maintainer can reopen
-the original report.
+Runs queue by original author with `queue: max` (up to 100 pending runs).
+Only open reports without a decision label count toward the three slots.
+This applies to the current issue and all other reports by the same author.
+Removing the last decision label restores the report to the count on the
+next check. Declaration checks and the six-issue restriction still apply.
+
+The three longest-open pending reports have priority. Use creation or
+latest reopening time, with new reports ahead of reopens in the same
+second, then issue number. Close later reports without adding `bad issue`.
+After a slot opens, a maintainer can reopen the original report.
 
 Before closing an issue, the workflow posts or updates one notice with the
 reason and next steps. It then rechecks the issue and labels, including
@@ -81,8 +88,9 @@ Check that five labeled issues allow a new issue, six cause closure and
 removing the sixth label lets a subsequent issue stay open. Apply
 `fuzzer` to a regular report and verify silence. Edit it without a
 declaration and verify that `bad issue` appears before closure. Try both
-prefixes without a label. An unchecked item or a fourth complete report
-should close without adding `bad issue`.
+prefixes without a label. An unchecked item or a fourth pending report
+should close without adding `bad issue`. Mark one of the first three
+`delayed` and reopen the fourth. Both should stay open.
 
 Check the Actions summary for missing labels, unreadable markup or API
 errors. After fixing the problem, rerun the failed check on the original

@@ -10,7 +10,8 @@ body:
         and [report guide](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-scan-report.md).
         Review each finding yourself. A tool warning alone is insufficient.
         Name the subsystem or mechanism and the observation in the title.
-        Keep at most three Fuzzer reports open across all tools. Excess reports are closed.
+        Keep at most three open Fuzzer reports awaiting initial review across all tools.
+        A maintainer decision or closure frees a slot. Excess reports are closed.
         Check with maintainers before including more than five findings in a report.
         A missing or invalid **Human review declaration** closes the report on opening,
         editing or reopening. Only a missing declaration section adds the `bad issue` label.

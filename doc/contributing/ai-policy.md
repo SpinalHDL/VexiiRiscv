@@ -107,16 +107,31 @@ Keep the draft local until you can confirm both.
 
 ## Submission limits
 
-Each reporter may have **up to three open Fuzzer reports** across all
-discovery sources. The `fuzzer` label or a title starting with `[Fuzzer]` or
-`[AI scan]` counts, even for free-form reports. The workflow ignores leading
-whitespace and capitalization in these prefixes. It adds the label to
-reports identified by title. Update the original post. Only closure frees
-a slot, even for confirmed defects, known limitations or deferred work.
-There are no exemptions. The three reports open longest have priority.
-Reopened reports go to the back of the queue. The workflow closes excess
-reports and lists the three with priority. Exceeding the limit never adds
-`bad issue`.
+Each reporter may have **up to three open Fuzzer reports awaiting initial
+review** across all discovery sources. The `fuzzer` label or a title starting
+with `[Fuzzer]` or `[AI scan]` identifies a report, even in free form. The
+workflow ignores leading whitespace and capitalization in these prefixes
+and adds `fuzzer` to reports identified by title.
+
+Closing a report frees its slot. Maintainers can also release a slot while
+keeping the report open by applying any of these decision labels.
+
+| Label | Maintainer decision |
+| --- | --- |
+| `bug` | Confirmed defect |
+| `duplicate` | Already tracked elsewhere |
+| `invalid` | Invalid report |
+| `wontfix` | No fix planned |
+| `delayed` | Can not fix due to the limitation of this design or SpinalHDL library. |
+
+The decision stands through edits and reopening while any decision label
+remains. Removing the last one returns an open report to the count.
+Other labels, including `question`, do not release a slot. Decision labels
+affect only this quota. The declaration and author restrictions still apply.
+
+The three longest-open pending reports have priority. Reopened pending
+reports go to the back of the queue. The workflow closes excess reports
+and lists the three with priority. Exceeding the limit never adds `bad issue`.
 
 Keep one pending thread per mechanism across reporters where possible.
 Aim for **at most five independent findings** per report. Coordinate larger

@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 
 SCAN = "fuzzer"
 OLD_PREFIX = "[ai scan]"
+DECISION_LABELS = {"bug", "duplicate", "invalid", "wontfix", "delayed"}
 OPEN_LIMIT = 3
 BAD_ISSUE = "bad issue"
 RESTRICT_AT = 6
@@ -98,10 +99,14 @@ def labels(issue):
 
 
 def is_report(issue):
-    """Classification and quota depend only on the label or title prefix."""
+    """A maintainer decision does not change the report's origin."""
     return ("pull_request" not in issue and issue["state"] == "open"
             and (SCAN in labels(issue)
                  or issue["title"].lstrip().casefold().startswith(("[fuzzer]", OLD_PREFIX))))
+
+
+def counts_toward_quota(issue):
+    return is_report(issue) and DECISION_LABELS.isdisjoint(labels(issue))
 
 
 def scan_form(issue):
@@ -245,7 +250,9 @@ def rate_summary(history, issue):
 
 
 def earlier_reports(api, issue, action, history):
-    candidates = [row for row in history if is_report(row)]
+    if not counts_toward_quota(issue):
+        return []
+    candidates = [row for row in history if counts_toward_quota(row)]
     if len(candidates) <= OPEN_LIMIT:
         return []
 
@@ -368,9 +375,9 @@ def triage(api, event):
     ahead = earlier_reports(api, issue, action, history)
     if ahead:
         refs = ", ".join(f"#{number}" for number in ahead)
-        message = (f"Closing because each author may have only {OPEN_LIMIT} Fuzzer reports open at once. "
+        message = (f"Closing because each author may have only {OPEN_LIMIT} Fuzzer reports awaiting initial review. "
                    f"{refs} have priority. Add related evidence to the relevant report "
-                   "or wait for a slot and ask a maintainer to reopen this issue.")
+                   "or ask a maintainer to reopen this issue once a report is triaged or closed.")
         return summary + close_issue(
             api, issue, message,
             revalidate=lambda current: earlier_reports(api, issue, action, current) == ahead)
