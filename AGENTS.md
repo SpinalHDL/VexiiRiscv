@@ -67,8 +67,8 @@ of findings from a deliberate search with AI or automated tools. Follow the
    Leave the human assessment empty and all confirmations unchecked.
 5. Before handing off a report or follow-up for publication, [check the
    current upstream revision](doc/contributing/ai-scan-report.md#check-the-upstream-revision).
-   Keep it local if the check fails. Ask the reporter to repeat the check
-   immediately before posting.
+   Keep it local if the check fails. [Ask for personal review](#contributions-using-ai-or-automated-tools).
+   Whoever posts must repeat the check immediately before posting.
 
 ### User
 
@@ -98,8 +98,19 @@ even after independent reproduction or a rewrite.
 
 Follow the [contribution policy](doc/contributing/ai-policy.md) when preparing
 work for publication. Record [tool use](doc/contributing/ai-policy.md#disclosure),
-actual tests and gaps. Never fabricate evidence. Leave personal assessments,
-review, declarations, sign-off, publication and follow-up to the human contributor.
+actual tests and gaps. Never fabricate evidence.
+
+Show the user a local draft of any issue, pull request, comment or review.
+Flag conclusions and uncertainties. Explicitly ask the user to review the
+draft, verify the evidence and complete any personal declarations. Never
+write their assessment, check boxes for them or sign on their behalf.
+`Signed-off-by` is optional.
+
+You may file one issue unchanged only after the user supplies any required
+assessment and checked declarations and explicitly approves submission of
+that exact title and body. Ask again after any change. Never file in bulk
+or reopen automatically. Leave pull requests, comments, reviews and follow-up
+to the contributor.
 
 ## Development Skills
 

@@ -6,6 +6,9 @@ for deliberate searches with AI or automated tools. Follow the
 `[Fuzzer] <subsystem or mechanism> - <observed behavior>`. The reporter
 completes **Human assessment** and **Human review declaration** personally.
 In machine drafts, leave the assessment blank and all three boxes unchecked.
+An agent may file the completed issue unchanged with the reporter's
+[explicit approval](ai-policy.md#human-responsibility). If the final
+upstream check changes the report, obtain approval again.
 
 ## First screen
 

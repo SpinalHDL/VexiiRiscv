@@ -9,7 +9,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
-SCAN = "ai-scan"
+SCAN = "fuzzer"
+OLD_PREFIX = "[ai scan]"
 OPEN_LIMIT = 3
 BAD_ISSUE = "bad issue"
 RESTRICT_AT = 6
@@ -34,15 +35,7 @@ AI_SCAN_FIELDS = OVERVIEW_FIELDS + ("AI disclosure",) + DETAIL_FIELDS
 CHECKS = (
     "I reviewed each finding's evidence and limitations.",
     "I checked for duplicates, known limitations and tradeoffs, then grouped related findings.",
-    "I can explain each finding independently. I am filing this report myself and will follow up.",
-)
-# A partially updated draft may still contain individual old checkboxes.
-LEGACY_CHECKS = (
-    "I reviewed the evidence and limitations of each finding.",
-    "I checked for duplicates, known limitations and design tradeoffs.",
-    "I grouped related findings together.",
-    "I can explain each conclusion independently.",
-    "I am submitting this report myself and will follow up.",
+    "I reviewed this report, approve its submission and will follow up personally.",
 )
 
 
@@ -96,74 +89,69 @@ def visible_lines(body):
 
 @dataclass(frozen=True)
 class Form:
-    missing: tuple
-    unchecked: tuple
-    label_only: bool = False
-
-
-LABEL_ONLY = Form((), (), label_only=True)
+    missing: tuple = ()
+    invalid_review: str = ""
 
 
 def labels(issue):
     return {label["name"] for label in issue["labels"]}
 
 
-def scan_form(issue):
-    tags = labels(issue)
-    if "pull_request" in issue or issue["state"] != "open":
-        return None
-    old_title = issue["title"].startswith("[AI scan]")
-    if SCAN not in tags and not old_title and not issue["title"].startswith("[Fuzzer]"):
-        return None
+def is_report(issue):
+    """Classification and quota depend only on the label or title prefix."""
+    return ("pull_request" not in issue and issue["state"] == "open"
+            and (SCAN in labels(issue)
+                 or issue["title"].lstrip().casefold().startswith(("[fuzzer]", OLD_PREFIX))))
 
-    # A maintainer can classify a report before the author converts it.
-    unformatted = LABEL_ONLY if SCAN in tags else None
+
+def scan_form(issue):
+    """Check the body of an issue already classified as a Fuzzer report."""
     sections = {}
     current = None
-    for line in visible_lines(issue["body"] or ""):
+    # Detect unclosed blocks before deciding whether a declaration is invalid.
+    for line in list(visible_lines(issue["body"] or "")):
         if line is None:
             if current == "Environment and commands":
                 sections[current].append("code")
             continue
-        if line == "## Evidence classification":
-            return None
-        if (sections and line not in ("### Human review", f"### {DECLARATION}")
-                and line.strip("# *_:").lower() in ("human review", DECLARATION.lower())):
-            raise ManualReview("Ambiguous review heading.")
-        if not sections and SCAN not in tags and not line.startswith("### "):
-            return None
-        if re.match(r"^#{1,3}( |$)", line):
-            current = line[4:] if line.startswith("### ") else None
-            # An ordinary form can quote an entire scan in its first field.
-            if not sections and current in ("What went wrong?", "Question or suggestion",
-                                             "Requested Feature", "Topic", "Question"):
-                return unformatted
-            if current in FIELDS or current in ("AI disclosure", "Human review"):
-                if current in sections:
-                    raise ManualReview("Duplicate form heading.")
-                sections[current] = []
-            elif not sections and SCAN not in tags:
-                return None
+        if (line.strip("# *_:`").casefold() in (DECLARATION.casefold(), "human review")
+                or re.match(r"^#+\s*[*_`]*\s*human review\b", line, re.I)):
+            if line not in (f"## {DECLARATION}", f"### {DECLARATION}"):
+                return Form(invalid_review="has an outdated or malformed heading")
+            if DECLARATION in sections:
+                return Form(invalid_review="has more than one heading")
+        heading = re.fullmatch(r"(#{1,3})(?: (.+))?", line)
+        if heading:
+            current = heading[2] if heading[1] != "#" else None
+            if current in FIELDS or current == "AI disclosure":
+                sections.setdefault(current, [])
         elif current in sections and line.lower() != "_no response_":
             sections[current].append(line)
 
-    # A label or title alone cannot establish that a declaration is missing.
     keys = sections.keys()
-    if "Human review" in keys:
-        if DECLARATION in keys:
-            raise ManualReview("Mixed review formats.")
-        return None
-    new_fields = {"Discovery source", "Tool disclosure"} & keys
-    signature = ({"Finding overview", "Findings"} & keys
-                 and (new_fields or {"AI disclosure", "Upstream review"} & keys)
-                 and {"Human assessment", DECLARATION, "Environment and commands"} & keys)
-    if not signature:
-        return unformatted
+    if DECLARATION not in keys:
+        return Form(missing=(DECLARATION,))
+    checked = {}
+    review = sections[DECLARATION]
+    for line in review:
+        item = re.fullmatch(r"[-*+] \[([xX ])\] (.+)", line)
+        if item and item[2] in CHECKS:
+            if item[2] in checked:
+                return Form(invalid_review=f"repeats item {CHECKS.index(item[2]) + 1}")
+            checked[item[2]] = item[1] != " "
+    unchecked = tuple(i for i, text in enumerate(CHECKS, 1) if not checked.get(text))
+    if unchecked:
+        noun = "item" if len(unchecked) == 1 else "items"
+        items = ", ".join(map(str, unchecked))
+        return Form(invalid_review=f"is incomplete ({noun} {items})")
+    if len(checked) != len(review):
+        return Form(invalid_review="contains extra text or checklist items")
+
     # Prefer the rendered fields over a title the reporter can change.
+    new_fields = {"Discovery source", "Tool disclosure"} & keys
+    old_title = issue["title"].lstrip().casefold().startswith(OLD_PREFIX)
     old_form = not new_fields and ("AI disclosure" in keys or old_title)
     fields = AI_SCAN_FIELDS if old_form else FIELDS
-    if list(sections) != [key for key in fields if key in sections]:
-        raise ManualReview("Mixed forms or ambiguous field order.")
 
     # Pasting the form's table header or example block leaves the field empty.
     overview = sections.get("Finding overview", [])
@@ -173,44 +161,7 @@ def scan_form(issue):
     if "#### F1 — Mechanism (evidence class)" in sections.get("Findings", []):
         del sections["Findings"]
     missing = [key for key in fields[:-1] if not sections.get(key)]
-    checked = {}
-    review = sections.get(DECLARATION, [])
-    for line in review:
-        item = re.fullmatch(r"[-*+] \[([xX ])\] (.+)", line)
-        if item and item[2] in LEGACY_CHECKS:
-            raise ManualReview("Mixed review formats.")
-        if item and item[2] in CHECKS:
-            if item[2] in checked:
-                raise ManualReview("Duplicate review item.")
-            checked[item[2]] = item[1] != " "
-    if checked and len(checked) != len(review):
-        raise ManualReview(f"Unexpected content in {DECLARATION}.")
-    unchecked = tuple(i for i, text in enumerate(CHECKS, 1) if not checked.get(text))
-    return Form(tuple(missing), unchecked)
-
-
-def notice_text(form, ahead, action):
-    if form.unchecked:
-        if action == "labeled":
-            return f"Please complete all three items in **{DECLARATION}** in the original post."
-        noun = "item" if len(form.unchecked) == 1 else "items"
-        items = ", ".join(map(str, form.unchecked))
-        return (f"Closing because **{DECLARATION}** is incomplete ({noun} {items}). "
-                "Complete all three declarations yourself in the original post, "
-                "then request another review here.")
-
-    messages = []
-    if form.label_only:
-        messages.append("This issue is marked `ai-scan`. Please update the original post "
-                        "using the Fuzzer report form and complete the human review yourself.")
-    if form.missing:
-        messages.append("Please complete " + ", ".join(form.missing) + " in the original post.")
-    if ahead:
-        refs = ", ".join(f"#{number}" for number in ahead)
-        messages.append(f"Keep at most {OPEN_LIMIT} Fuzzer reports open across all tools. "
-                        f"{refs} have priority. Add related evidence to the relevant report "
-                        "or wait for a slot and edit this issue.")
-    return " ".join(messages)
+    return Form(missing=tuple(missing))
 
 
 def opening_key(issue, events):
@@ -294,9 +245,7 @@ def rate_summary(history, issue):
 
 
 def earlier_reports(api, issue, action, history):
-    # Changing the body cannot remove a maintainer's classification.
-    candidates = [row for row in history if row["state"] == "open"
-                  and (SCAN in labels(row) or scan_form(row) is not None)]
+    candidates = [row for row in history if is_report(row)]
     if len(candidates) <= OPEN_LIMIT:
         return []
 
@@ -322,47 +271,47 @@ def find_notice(comments):
     return notices[0] if notices else None
 
 
-def update_issue(api, issue, message, *, add_scan=False, close_for=None):
-    path = f"issues/{int(issue['number'])}"
+def recheck(api, issue, added=None):
     expected = labels(issue)
+    if added:
+        expected.add(added)
+    live = api.request(f"issues/{int(issue['number'])}")
+    if snapshot(live) != snapshot(issue, expected):
+        if expected - labels(live):
+            raise ManualReview("Expected labels are missing. Check label writes and manual changes.")
+        raise ManualReview("Issue changed during triage. Recheck the current state.")
+    return live
+
+
+def add_label(api, issue, name, catalog):
+    if name not in catalog:
+        raise ManualReview(f"Create the `{name}` label first.")
+    recheck(api, issue)
+    api.request(f"issues/{int(issue['number'])}/labels", "POST", {"labels": [name]})
+    return recheck(api, issue, added=name)
+
+
+def close_issue(api, issue, message, *, revalidate=None):
+    path = f"issues/{int(issue['number'])}"
     notice = find_notice(api.list(path + "/comments"))
+    body = MARKER + "\n" + message
+    recheck(api, issue)
+    if not notice:
+        api.request(path + "/comments", "POST", {"body": body})
+    elif notice["body"] != body:
+        api.request(f"issues/comments/{int(notice['id'])}", "PATCH", {"body": body})
 
-    def recheck():
-        live = api.request(path)
-        if snapshot(live) != snapshot(issue, expected):
-            raise ManualReview("Issue changed during triage. Recheck the current state.")
-
-    if add_scan:
-        recheck()
-        api.request(path + "/labels", "POST", {"labels": [SCAN]})
-        expected.add(SCAN)
-
-    if message or notice:
-        body = MARKER + "\n" + (message or "Form complete and eligible for review.")
-        if not notice:
-            recheck()
-            api.request(path + "/comments", "POST", {"body": body})
-        elif notice["body"] != body:
-            recheck()
-            api.request(f"issues/comments/{int(notice['id'])}", "PATCH", {"body": body})
-
-    if close_for:
-        if close_for == BAD_ISSUE and not restricted(author_issues(api, issue)):
-            raise ManualReview("The author restriction no longer applies. Skipping closure.")
-        recheck()
-        api.request(path, "PATCH", {"state": "closed"})
-        if close_for == BAD_ISSUE:
-            return f"Closed after notice for reaching the `{BAD_ISSUE}` threshold."
-        return f"Closed after notice for an incomplete {DECLARATION}."
-    return message or "Form complete and eligible for review."
+    if revalidate and not revalidate(author_issues(api, issue)):
+        raise ManualReview("Author restriction or report priority changed. Skipping closure.")
+    recheck(api, issue)
+    api.request(path, "PATCH", {"state": "closed"})
+    return f"Closed #{issue['number']}.\n\n{message}"
 
 
 def triage(api, event):
     action = event["action"]
-    if action not in {"opened", "edited", "reopened", "labeled"}:
+    if action not in {"opened", "edited", "reopened"}:
         return "No check for this event."
-    if action == "labeled" and event["label"]["name"] != SCAN:
-        return "Unrelated label. No changes."
     original = event["issue"]
     issue = api.request(f"issues/{int(original['number'])}")
     if "pull_request" in issue or issue["state"] != "open":
@@ -371,45 +320,63 @@ def triage(api, event):
     if (not author or not author["id"] or not author["login"] or author["login"] == "ghost"
             or issue["number"] != original["number"] or author["id"] != original["user"]["id"]):
         raise ManualReview("Cannot confirm the original issue and author.")
-    if action == "labeled" and SCAN not in labels(issue):
-        return "The `ai-scan` label was removed. No changes."
 
-    summary = ""
-    history = None
-    catalog = None
+    report = is_report(issue)
+    if not report and action == "edited":
+        return "No recognizable Fuzzer report. No changes."
+
+    catalog = {row["name"] for row in api.list("labels")}
+    form = review_error = None
+    if report:
+        if SCAN not in labels(issue):
+            issue = add_label(api, issue, SCAN, catalog)
+        try:
+            form = scan_form(issue)
+        except ManualReview as error:
+            # Unreadable markup does not override the separate author restriction.
+            review_error = error
+
+    if form and (DECLARATION in form.missing or form.invalid_review):
+        if DECLARATION in form.missing:
+            if BAD_ISSUE not in labels(issue):
+                issue = add_label(api, issue, BAD_ISSUE, catalog)
+            reason = f"Closing with `{BAD_ISSUE}` because the **{DECLARATION}** section is missing."
+            follow_up = "Ask a maintainer to review the label and reopen this issue."
+        else:
+            reason = f"Closing because **{DECLARATION}** {form.invalid_review}."
+            follow_up = "Ask a maintainer to reopen this issue after correction."
+        message = (f"{reason} In the original post, use the heading and exactly three items from "
+                   f"the current Fuzzer report form. Check them yourself. {follow_up}")
+        return close_issue(api, issue, message)
+
+    history = author_issues(api, issue)
+    summary = rate_summary(history, issue) if action == "opened" else ""
     if action in {"opened", "reopened"}:
-        history = author_issues(api, issue)
-        if action == "opened":
-            summary = rate_summary(history, issue)
-        catalog = {row["name"] for row in api.list("labels")}
         if BAD_ISSUE not in catalog:
             summary += f"Create the `{BAD_ISSUE}` label to enable repository restrictions. "
         elif restricted(history):
             message = ("This repository closes new and reopened issues from authors with "
                        f"at least {RESTRICT_AT} issues labeled `{BAD_ISSUE}`, including closed issues. "
                        "Ask a maintainer here to review any incorrect labels.")
-            return summary + update_issue(api, issue, message, close_for=BAD_ISSUE)
+            return summary + close_issue(api, issue, message, revalidate=restricted)
 
-    form = scan_form(issue)
-    if form is None and action == "labeled":
-        form = LABEL_ONLY
-    if form is None:
+    if not report:
         return summary + "No recognizable Fuzzer report. No changes."
+    if review_error:
+        raise review_error
 
-    add_scan = SCAN not in labels(issue)
-    if add_scan:
-        if catalog is None:
-            catalog = {row["name"] for row in api.list("labels")}
-        if SCAN not in catalog:
-            raise ManualReview("Create the ai-scan label first.")
-    ahead = []
-    if not form.unchecked:
-        if history is None:
-            history = author_issues(api, issue)
-        ahead = earlier_reports(api, issue, action, history)
-    close_for = DECLARATION if form.unchecked and action != "labeled" else None
-    return summary + update_issue(api, issue, notice_text(form, ahead, action),
-                                  add_scan=add_scan, close_for=close_for)
+    ahead = earlier_reports(api, issue, action, history)
+    if ahead:
+        refs = ", ".join(f"#{number}" for number in ahead)
+        message = (f"Closing because each author may have only {OPEN_LIMIT} Fuzzer reports open at once. "
+                   f"{refs} have priority. Add related evidence to the relevant report "
+                   "or wait for a slot and ask a maintainer to reopen this issue.")
+        return summary + close_issue(
+            api, issue, message,
+            revalidate=lambda current: earlier_reports(api, issue, action, current) == ahead)
+    if form.missing:
+        return summary + "Missing " + ", ".join(form.missing) + "."
+    return summary + "Fuzzer report within quota. No missing fields."
 
 
 def main():

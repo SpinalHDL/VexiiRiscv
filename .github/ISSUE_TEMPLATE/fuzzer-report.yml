@@ -1,7 +1,7 @@
 name: Fuzzer report
 description: Report findings from a deliberate search for unknown bugs with AI or automated tools.
 title: "[Fuzzer] "
-labels: [ai-scan]
+labels: [fuzzer]
 body:
   - type: markdown
     attributes:
@@ -10,9 +10,10 @@ body:
         and [report guide](https://github.com/SpinalHDL/VexiiRiscv/blob/dev/doc/contributing/ai-scan-report.md).
         Review each finding yourself. A tool warning alone is insufficient.
         Name the subsystem or mechanism and the observation in the title.
-        Keep at most three Fuzzer reports open across all tools.
+        Keep at most three Fuzzer reports open across all tools. Excess reports are closed.
         Check with maintainers before including more than five findings in a report.
-        An incomplete **Human review declaration** closes the report on opening, editing or reopening.
+        A missing or invalid **Human review declaration** closes the report on opening,
+        editing or reopening. Only a missing declaration section adds the `bad issue` label.
         For failures during normal use, builds or routine tests, choose [Bug report](https://github.com/SpinalHDL/VexiiRiscv/issues/new?template=bug-report.yml).
   - type: textarea
     id: assessment
@@ -99,11 +100,11 @@ body:
     id: review
     attributes:
       label: Human review declaration
-      description: Complete all three declarations yourself.
+      description: Complete all three items yourself, even if an agent submits your approved report.
       options:
         - label: I reviewed each finding's evidence and limitations.
           required: true
         - label: I checked for duplicates, known limitations and tradeoffs, then grouped related findings.
           required: true
-        - label: I can explain each finding independently. I am filing this report myself and will follow up.
+        - label: I reviewed this report, approve its submission and will follow up personally.
           required: true

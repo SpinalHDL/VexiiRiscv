@@ -34,21 +34,32 @@ when explicitly asked to prepare a report for publication. Agents may check for
 duplicates, group findings, reproduce problems and draft reports or patches
 locally. Clearly mark any included tool output.
 
-Personally check each finding's evidence, applicable versions, gaps, prior
-discussions and added value. Write the human assessment yourself, complete
-the declaration, submit the report and follow up in your own words.
-Be ready to explain each conclusion independently.
+Agents must show you the draft and explicitly ask you to review it.
+Verify the evidence, conclusions and gaps. For each Fuzzer finding, check
+the applicable versions, prior discussions and added value. Be ready to
+explain each conclusion independently and follow up personally.
 
-All three items in **Human review declaration** are required. The workflow
-closes a recognized Fuzzer report on opening, editing or reopening if any
-item is unchecked. Correct the original post and request another review
-there. The workflow never reopens issues. Other missing details, including
-the separate **Human assessment**, prompt a request for corrections only.
+Write any required assessment and check all declarations yourself. You
+can supply the checked text directly. An agent may file **one issue**
+unchanged only after you explicitly approve submission of the exact final
+title and body, including your completed fields. Any change requires fresh
+approval. Publish pull requests, comments and reviews yourself.
 
-Agents and automated tools must leave the assessment and confirmations to
-you. They must never invent results, sign, post on your behalf, create issues
-in bulk, reopen them automatically or answer maintainers for you. Project
-triage notices speak only for the workflow.
+Agents must never invent results, sign, fill in your assessment, check
+boxes for you, file issues in bulk, reopen them automatically or answer
+maintainers for you. Project triage notices speak only for the workflow.
+
+For Fuzzer reports, use one **Human review declaration** section with
+exactly the three current items checked. The workflow checks the declaration
+whenever anyone opens, edits or reopens a report. A missing, empty, outdated,
+incomplete or ambiguous declaration closes the report before quota checks.
+Only a **missing section** automatically adds `bad issue`.
+
+The workflow comments only when closing an issue. Adding `fuzzer` alone
+does not trigger a check. Other fields, including **Human assessment**,
+remain required in the form. If your report is closed for a declaration
+problem, correct the original post and ask a maintainer to review any
+label and reopen the issue. The workflow never reopens issues or removes labels.
 
 ## Disclosure
 
@@ -97,37 +108,40 @@ Keep the draft local until you can confirm both.
 ## Submission limits
 
 Each reporter may have **up to three open Fuzzer reports** across all
-discovery sources, including existing `[AI scan]` reports. A report that
-maintainers classify with `ai-scan` counts even while you are converting
-it to the Fuzzer report form. Update the original post. Only closure frees
+discovery sources. The `fuzzer` label or a title starting with `[Fuzzer]` or
+`[AI scan]` counts, even for free-form reports. The workflow ignores leading
+whitespace and capitalization in these prefixes. It adds the label to
+reports identified by title. Update the original post. Only closure frees
 a slot, even for confirmed defects, known limitations or deferred work.
 There are no exemptions. The three reports open longest have priority.
-Reopened reports go to the back of the queue. Excess reports get a reminder
-and stay open if the declaration is complete.
+Reopened reports go to the back of the queue. The workflow closes excess
+reports and lists the three with priority. Exceeding the limit never adds
+`bad issue`.
 
 Keep one pending thread per mechanism across reporters where possible.
 Aim for **at most five independent findings** per report. Coordinate larger
 reports or splits with a maintainer first. Submit any split reports in turn.
 
 Do not bypass limits by bundling unrelated work, adding it to old threads,
-renaming reports or closing and resubmitting. If asked to coordinate, update
-the existing thread or wait for a slot, then edit the original report or ask
-for another review.
+renaming reports or closing and resubmitting. Add related evidence to the
+existing thread. For a separate report closed over quota, wait for a slot
+and ask a maintainer to reopen the original issue.
 
 ## Code, tests, documentation and reviews
 
 Review and understand everything you contribute, including PR descriptions
 and review comments. Explain the changes, what you actually verified and
 what remains untested. Follow the existing commit practices and
-[license](../../LICENSE). You take responsibility for your contribution. Add any
-`Signed-off-by` line yourself.
+[license](../../LICENSE). You take responsibility for your contribution.
+`Signed-off-by` is optional. Only the contributor may add it.
 
 ## Repository contribution restrictions
 
 Maintainers can mark abusive or repeatedly noncompliant submissions with
-`bad issue`. If **six or more of your issues** in this repository currently
-carry that label, pause all contributions. Each issue counts once, open
-or closed. Pull requests do not count. This rule applies to all forms and tools.
+`bad issue`. Labels applied by maintainers and by the workflow count equally.
+If **six or more of your issues** in this repository currently carry that
+label, pause all contributions. Each issue counts once, open or closed.
+Pull requests do not count. This rule applies to all forms and tools.
 
 The workflow explains the restriction and closes new or reopened issues.
 It leaves existing threads in place. Maintainers handle pull requests,
