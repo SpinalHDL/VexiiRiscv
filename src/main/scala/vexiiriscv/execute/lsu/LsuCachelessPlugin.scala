@@ -97,8 +97,8 @@ class LsuCachelessPlugin(var layer : LaneLayer,
     val shadowTranslationStorage = sats.newStorage(translationStorageParameter, PerformanceCounterService.DCACHE_TLB_CYCLES)
     atsStorageLock.release()
 
-    val trapPort = ts.newTrap(layer.lane.getExecuteAge(forkAt), Execute.LANE_AGE_WIDTH)
-    val flushPort = ss.newFlushPort(layer.lane.getExecuteAge(forkAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
+    val trapPort = ts.newTrap(layer.lane.getExecuteAge(joinAt), Execute.LANE_AGE_WIDTH)
+    val flushPort = ss.newFlushPort(layer.lane.getExecuteAge(joinAt), laneAgeWidth = Execute.LANE_AGE_WIDTH, withUopId = true)
     val frontend = new AguFrontend(layer, host)
 
     val MMU_FAILURE = Payload(Bool())
@@ -119,7 +119,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
         case None =>
       }
 
-      op.mayFlushUpTo(forkAt) // Page fault / trap
+      op.mayFlushUpTo(joinAt) // Page fault / trap
       withSpeculativeLoadFlush match {
         case true =>
         case false => op.dontFlushFrom(forkAt + 1)
@@ -134,7 +134,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
 
     for(store <- frontend.writingMem ++ amos) {
       val op = layer(store)
-      op.mayFlushUpTo(forkAt)
+      op.mayFlushUpTo(joinAt)
       op.addRsSpec(RS2, 0)
       op.dontFlushFrom(forkAt+1)
     }
@@ -281,11 +281,14 @@ class LsuCachelessPlugin(var layer : LaneLayer,
     val onFork = new forkCtrl.Area {
       val RS2 = up(elp(IntRegFile, riscv.RS2))
 
-      val skip = False
-
       val askFenceReg = RegNextWhen(isValid && SEL && ATOMIC, !elp.isFreezed()) init(False) // Implement atomic fencing (pessimistic)
       val askFence = isValid && (FENCE || SEL && ATOMIC || askFenceReg)
       val doFence = askFence && cmdInflights // Not ideal, because if the first cycle is freezed, then it will also consider the send cmd as something to fence
+
+      val tvalAddress = onAddress.RAW_ADDRESS
+      val badAddress = Global.checkBadAddress(tvalAddress, tpk.ADDRESS_EXTENSION)
+      val SMMU_FAILURE = pp.implementHypervisor.mux(stpk.PAGE_FAULT || stpk.ACCESS_FAULT || stpk.REFILL || stpk.HAZARD, False)
+      val skip = MMU_FAILURE || SMMU_FAILURE || onPma.RSP.fault || pmpPort.ACCESS_FAULT || onAddress.MISS_ALIGNED || (onTrigger.HIT && !badAddress)
 
       val cmdCounter = Counter(bufferSize, bus.cmd.fire)
       val cmdSent = RegInit(False) setWhen(bus.cmd.fire) clearWhen(!elp.isFreezed())
@@ -311,122 +314,18 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       }
       //TODO amo AQ/RL
 
-      val tvalAddress = onAddress.RAW_ADDRESS
-      val badAddress = Global.checkBadAddress(tvalAddress, tpk.ADDRESS_EXTENSION)
-
       val freezeIt = bus.cmd.isStall || doFence //TODO less combinatorial path
       elp.freezeWhen(freezeIt)
 
-      flushPort.valid := False
-      flushPort.hartId := Global.HART_ID
-      flushPort.uopId := Decode.UOP_ID
-      flushPort.laneAge := Execute.LANE_AGE
-      flushPort.self := False
-
-      //TODO handle case were address isn't in the range of the virtual address ?
-      trapPort.valid :=  False
-      trapPort.hartId := Global.HART_ID
-      trapPort.laneAge := Execute.LANE_AGE
-      trapPort.tval := tvalAddress.asBits
-      trapPort.tval2 := tpk.TRANSLATED.asBits.dropLow(2).resized
-      trapPort.exception.assignDontCare()
-      trapPort.code.assignDontCare()
-      trapPort.arg.allowOverride() := 0
-
       if(withSpeculativeLoadFlush) when((LOAD || EXECUTE) && onPma.RSP.io && elp.atRiskOfFlush(forkAt)) {
         skip := True
-        trapPort.exception := False
-        trapPort.code := TrapReason.REDO
-      }
-
-      when(tpk.ACCESS_FAULT || onPma.RSP.fault || pmpPort.ACCESS_FAULT) {
-        skip := True
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-        trapPort.code(1) setWhen (STORE)
-      }
-
-      when(tpk.PAGE_FAULT) {
-        skip := True
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_PAGE_FAULT
-        trapPort.code(1) setWhen(STORE)
-      }
-
-      when(tpk.ACCESS_FAULT) {
-        skip := True
-        trapPort.exception := True
-        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-        trapPort.code(1) setWhen (STORE)
-      }
-
-      trapPort.arg(0, 2 bits) := (B(EXECUTE) ## B(STORE)).mux(
-        0 -> B(TrapArg.LOAD, 2 bits),
-        1 -> B(TrapArg.STORE, 2 bits),
-        default -> B(TrapArg.FETCH_LSU, 2 bits)
-      )
-      trapPort.arg(2) := GUEST
-      trapPort.arg(3, ats.getStorageIdWidth() bits) := ats.getStorageId(translationStorage)
-      if (pp.implementHypervisor) trapPort.arg(3 + ats.getStorageIdWidth(), sats.getStorageIdWidth() bits) := sats.getStorageId(shadowTranslationStorage)
-
-      when(tpk.REFILL) {
-        skip := True
-        trapPort.exception := False
-        trapPort.code := TrapReason.MMU_REFILL
-      }
-      when(tpk.HAZARD) {
-        skip := True
-        trapPort.exception := False
-        trapPort.code := TrapReason.REDO
-      }
-
-      if(pp.implementHypervisor) when(!MMU_FAILURE) {
-        when(stpk.PAGE_FAULT) {
-          skip := True
-          trapPort.exception := True
-          trapPort.code := CSR.MCAUSE_ENUM.LOAD_GUEST_PAGE_FAULT
-          trapPort.code(1) setWhen (STORE)
-        }
-
-        when(stpk.ACCESS_FAULT) {
-          skip := True
-          trapPort.exception := True
-          trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
-          trapPort.code(1) setWhen (STORE)
-        }
-
-        when(stpk.REFILL) {
-          skip := True
-          trapPort.exception := False
-          trapPort.code := TrapReason.SMMU_REFILL
-        }
-
-        when(stpk.HAZARD) {
-          skip := True
-          trapPort.exception := False
-          trapPort.code := TrapReason.REDO
-        }
-      }
-
-      when(onAddress.MISS_ALIGNED) {
-        skip := True
-        trapPort.exception := True
-        trapPort.code := STORE.mux[Bits](CSR.MCAUSE_ENUM.STORE_MISALIGNED, CSR.MCAUSE_ENUM.LOAD_MISALIGNED).andMask(onAddress.MISS_ALIGNED).resized
-      }
-
-      when(onTrigger.HIT && !badAddress) {
-        skip := True
-        trapPort.exception := False
-        trapPort.code := TrapReason.DEBUG_TRIGGER
-        trapPort.tval := onTrigger.HITS.resized
       }
 
       when(isValid && SEL && skip) {
-        trapPort.valid := True
-        flushPort.valid := True
         bypass(Global.TRAP) := True
         bypass(Global.COMMIT) := False
       }
+      val SKIP = insert(SEL && skip)
 
       WITH_RSP := bus.cmd.valid || cmdSent
       val access = dbusAccesses.nonEmpty generate new Area {
@@ -485,6 +384,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       val rspValid = readerValid || busRspHit
       val rspPayload = readerValid.mux(CombInit(reader(_.payload)), busRspWithoutId)
       val rspAddress = reader(_.address)
+      val BUS_ERROR = insert(isValid && SEL && WITH_RSP && rspValid && rspPayload.error)
 
       val SC_MISS = insert(if(withZalrsc) rspPayload.scMiss else False)
       val READ_DATA = insert(rspPayload.data)
@@ -506,6 +406,117 @@ class LsuCachelessPlugin(var layer : LaneLayer,
         rsp.error := rspPayload.error
         rsp.redo := False
         rsp.waitAny := False
+      }
+    }
+
+    val onTrap = new joinCtrl.Area {
+      val tvalAddress = onAddress.RAW_ADDRESS
+      val badAddress = Global.checkBadAddress(tvalAddress, tpk.ADDRESS_EXTENSION)
+
+      flushPort.valid := False
+      flushPort.hartId := Global.HART_ID
+      flushPort.uopId := Decode.UOP_ID
+      flushPort.laneAge := Execute.LANE_AGE
+      flushPort.self := False
+
+      trapPort.valid := False
+      trapPort.hartId := Global.HART_ID
+      trapPort.laneAge := Execute.LANE_AGE
+      trapPort.tval := tvalAddress.asBits
+      trapPort.tval2 := tpk.TRANSLATED.asBits.dropLow(2).resized
+      trapPort.exception.assignDontCare()
+      trapPort.code.assignDontCare()
+      trapPort.arg.allowOverride() := 0
+
+      if(withSpeculativeLoadFlush) when(onFork.SKIP) {
+        trapPort.exception := False
+        trapPort.code := TrapReason.REDO
+      }
+
+      when(tpk.ACCESS_FAULT || onPma.RSP.fault || pmpPort.ACCESS_FAULT) {
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+      }
+
+      when(tpk.PAGE_FAULT) {
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_PAGE_FAULT
+        trapPort.code(1) setWhen(STORE)
+      }
+
+      when(tpk.ACCESS_FAULT) {
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+      }
+
+      trapPort.arg(0, 2 bits) := (B(EXECUTE) ## B(STORE)).mux(
+        0 -> B(TrapArg.LOAD, 2 bits),
+        1 -> B(TrapArg.STORE, 2 bits),
+        default -> B(TrapArg.FETCH_LSU, 2 bits)
+      )
+      trapPort.arg(2) := GUEST
+      trapPort.arg(3, ats.getStorageIdWidth() bits) := ats.getStorageId(translationStorage)
+      if (pp.implementHypervisor) trapPort.arg(3 + ats.getStorageIdWidth(), sats.getStorageIdWidth() bits) := sats.getStorageId(shadowTranslationStorage)
+
+      when(tpk.REFILL) {
+        trapPort.exception := False
+        trapPort.code := TrapReason.MMU_REFILL
+      }
+      when(tpk.HAZARD) {
+        trapPort.exception := False
+        trapPort.code := TrapReason.REDO
+      }
+
+      if(pp.implementHypervisor) when(!MMU_FAILURE) {
+        when(stpk.PAGE_FAULT) {
+          trapPort.exception := True
+          trapPort.code := CSR.MCAUSE_ENUM.LOAD_GUEST_PAGE_FAULT
+          trapPort.code(1) setWhen (STORE)
+        }
+
+        when(stpk.ACCESS_FAULT) {
+          trapPort.exception := True
+          trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+          trapPort.code(1) setWhen (STORE)
+        }
+
+        when(stpk.REFILL) {
+          trapPort.exception := False
+          trapPort.code := TrapReason.SMMU_REFILL
+        }
+
+        when(stpk.HAZARD) {
+          trapPort.exception := False
+          trapPort.code := TrapReason.REDO
+        }
+      }
+
+      when(onAddress.MISS_ALIGNED) {
+        trapPort.exception := True
+        trapPort.code := STORE.mux[Bits](CSR.MCAUSE_ENUM.STORE_MISALIGNED, CSR.MCAUSE_ENUM.LOAD_MISALIGNED).andMask(onAddress.MISS_ALIGNED).resized
+      }
+
+      when(onTrigger.HIT && !badAddress) {
+        trapPort.exception := False
+        trapPort.code := TrapReason.DEBUG_TRIGGER
+        trapPort.tval := onTrigger.HITS.resized
+      }
+
+      when(isValid && onFork.SKIP) {
+        trapPort.valid := True
+        flushPort.valid := True
+      }
+
+      when(onJoin.BUS_ERROR) {
+        trapPort.valid := True
+        trapPort.exception := True
+        trapPort.code := CSR.MCAUSE_ENUM.LOAD_ACCESS_FAULT
+        trapPort.code(1) setWhen (STORE)
+        flushPort.valid := True
+        bypass(Global.TRAP) := True
+        bypass(Global.COMMIT) := False
       }
     }
 
