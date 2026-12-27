@@ -260,6 +260,7 @@ class LsuCachelessPlugin(var layer : LaneLayer,
       port.cmd.op(0) := STORE
       port.cmd.op(1) := EXECUTE
       val RSP = insert(port.rsp)
+      RSP.fault.setWhen(ATOMIC && RSP.io)
       MMU_FAILURE := tpk.PAGE_FAULT || tpk.ACCESS_FAULT || tpk.REFILL || tpk.HAZARD
     }
 
