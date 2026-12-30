@@ -1,6 +1,6 @@
 ---
 name: vexiiriscv-mill-build-and-test
-description: Select Mill tasks for VexiiRiscv compilation, RTL generation, TestBench, TestBenchServer and regression. Capture reproducible simulation arguments, traces and RVLS check settings.
+description: Run isolated Mill builds, RTL generation, TestBench, TestBenchServer and regression for VexiiRiscv. Capture reproducible simulation arguments, traces and RVLS check settings.
 ---
 
 # VexiiRiscv builds and simulation
@@ -10,11 +10,21 @@ and [project/version.conf](../../../project/version.conf). The Mill build uses
 the SpinalHDL submodule and RVLS bindings. Check out dependencies recursively
 when cloning. Inspect existing submodules before changing them.
 
-`Test[]` uses the first configured Scala version. The explicit cross-builds
-are `Test.2_12_18` and `Test.2_13_12`. Quote selectors containing brackets in
+`Test[]` uses the first configured Scala version. Derive explicit selectors
+such as `Test.2_12_18` from the checkout. Quote selectors containing brackets in
 shell commands. For CI parity, follow the sbt matrix and regression settings
 in [Scala CI](../../../.github/workflows/scala.yml) and the dependency recipes
 in [tools.sh](../../../.github/workflows/tools.sh).
+
+## Build isolation
+
+- Run `mill --no-server` in a private temporary workspace. Reuse outputs only
+  within the same task.
+- Do not use the developer's Mill, Metals, BSP, Bloop or simulation caches.
+  Reuse installed tools, JDKs and downloaded dependencies only in read-only
+  mode.
+- On completion, failure or cancellation, stop only this task's processes,
+  keep requested artifacts and essential diagnostics, and remove its workspace.
 
 ## Choose the smallest relevant check
 
@@ -53,8 +63,8 @@ mill --no-server 'Test[].runMain' vexiiriscv.tester.TestBenchServer \
   --xlen=32 --with-isa=m,a
 ```
 
-Wait for the listener. In a second terminal send one line of test options
-per connection to the default loopback endpoint.
+Wait for the listener. From another terminal in the same environment, send
+one line per connection to the default loopback endpoint.
 
 ```sh
 printf '%s\n' '--load-elf ext/rvls/example/simple/simple.elf --seed=2 --fail-after=100000 --with-rvls-log' | nc 127.0.0.1 8189
@@ -97,8 +107,8 @@ these flags. Restart any running server to pick up the new model.
 
 ```sh
 mill --no-server 'Test[].test.runMain' vexiiriscv.tester.RegressionSingle --xlen=64 --with-isa=g,c
-mill --no-server Test.2_12_18.testOnly vexiiriscv.tester.Regression
-mill --no-server Test.2_12_18.test
+mill --no-server 'Test[].testOnly' vexiiriscv.tester.Regression
+mill --no-server 'Test[].test'
 ```
 
 Use `RegressionSingle` for one configuration, `Regression` for randomized
