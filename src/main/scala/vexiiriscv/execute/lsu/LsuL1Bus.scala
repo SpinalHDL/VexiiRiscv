@@ -459,7 +459,7 @@ case class LsuL1ReadCmd(p : LsuL1BusParameter) extends Bundle {
 case class LsuL1ReadRsp(p : LsuL1BusParameter) extends Bundle {
   val id = UInt(p.readIdWidth bits)
   val data = Bits(p.dataWidth bits)
-  val error = Bool()
+  val error = Bool() // Ignored by the LsuL1Plugin : a refill which failed is handled as a good one (no trap)
   val unique = p.withCoherency generate Bool()
   val ackId =  p.withCoherency generate UInt(p.ackIdWidth bits)
   val withData = p.withCoherency generate Bool()
@@ -547,7 +547,7 @@ case class LsuL1WriteCmd(p : LsuL1BusParameter) extends Bundle {
 }
 
 case class LsuL1WriteRsp(p : LsuL1BusParameter) extends Bundle {
-  val error = Bool()
+  val error = Bool() // Ignored by the LsuL1Plugin : a writeback which failed isn't reported (no trap)
   val id = UInt(p.writeIdWidth bits)
 }
 
