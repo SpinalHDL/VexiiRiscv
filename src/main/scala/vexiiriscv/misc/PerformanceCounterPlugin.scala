@@ -154,7 +154,7 @@ class PerformanceCounterPlugin(var additionalCounterCount : Int,
 
     val csrFilter = CsrListFilter(mappings.map(m => m.csrId))
 
-    val interrupt = new Area {
+    val interrupt = withScountovf generate new Area {
       val ip, ie = RegInit(False)
       csr.readWrite(CSR.MIP, 13 -> ip)
       csr.readWrite(CSR.MIE, 13 -> ie)
@@ -218,7 +218,7 @@ class PerformanceCounterPlugin(var additionalCounterCount : Int,
       val overflowEvent = False
       counter.OF setWhen(overflowEvent)
 
-      interrupt.ip.setWhen(overflowEvent && !counter.OF)
+      if(withScountovf) interrupt.ip.setWhen(overflowEvent && !counter.OF)
 
       val incr    = if(events.sums.isEmpty) U(0) else events.sums.map(e => e._2.andMask(eventId === e._1).resize(events.widthMax)).toList.reduceBalancedTree(_ | _)
       when(!(counter.inhibit || stopCount)) {
