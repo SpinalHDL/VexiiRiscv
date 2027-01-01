@@ -161,7 +161,7 @@ object TestBench extends App {
     new TestBenchDut((0 until cpuCount).map(hartId => paramToPlugins(param, hartId * param.hartCount, cpuCount * param.hartCount)))
   }
 
-  def doIt(param : ParamSimple = new ParamSimple()) {
+  def doIt(param : ParamSimple = new ParamSimple()): Unit = {
     val testOpt = new TestOptions()
     var cpuCount = 1
 

@@ -29,7 +29,7 @@ class Reservation{
     e
   }
 
-  def build(){
+  def build(): Unit = {
     for(e <- model){
       e.win := !model.filter(_.priority < e.priority).map(_.take).orR
     }

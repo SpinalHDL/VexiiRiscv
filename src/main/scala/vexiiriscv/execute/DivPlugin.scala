@@ -21,7 +21,7 @@ trait DivReuse {
   def divInject(layer : LaneLayer, at : Int, a : UInt, b : UInt, iterations : UInt) : Unit
   def divRsp : DivRsp
   def divRadix : Int
-  def divInjectWidth(a : Int, b : Int, iterations : Int)
+  def divInjectWidth(a : Int, b : Int, iterations : Int): Unit
   val divRetainer = Retainer()
 }
 

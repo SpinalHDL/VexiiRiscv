@@ -320,7 +320,7 @@ class WhiteboxerPlugin(withOutputs : Boolean) extends FiberPlugin{
       val interrupts = new InterruptsProxy()
       val wfi = self.wfi.simProxy()
 
-      def interrupt(hartId : Int, intId : Int, value : Boolean)
+      def interrupt(hartId : Int, intId : Int, value : Boolean): Unit
 
       class InterruptChecker(hartId : Int, pin: Bool, id: Int) {
         val proxy = pin.simProxy()

@@ -372,7 +372,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
       kb.foreach(_.insert(i))
     }
 
-    def clear() {
+    def clear(): Unit = {
       fetchId = -1
       decodeId = -1
       spawnAt = -1L

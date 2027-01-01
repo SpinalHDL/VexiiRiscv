@@ -371,7 +371,7 @@ class CsrAccessPlugin(val layer : LaneLayer,
           val onWritesAlways = onWrites.filter(!_.onlyOnFire)
           val onWritesFire = onWrites.filter(_.onlyOnFire)
 
-          def doIt() {
+          def doIt(): Unit = {
             if (onWritesAlways.nonEmpty) when(onWritesDo && interface.sels(csrFilter)) {
               onWritesAlways.foreach(_.body())
             }
