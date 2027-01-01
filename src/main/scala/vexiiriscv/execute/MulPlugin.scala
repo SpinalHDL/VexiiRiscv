@@ -1,6 +1,7 @@
 package vexiiriscv.execute
 
 import scala.collection.mutable
+
 import spinal.core._
 import spinal.lib._
 import spinal.lib.misc.pipeline._
@@ -10,6 +11,7 @@ import RsUnsignedPlugin._
 import spinal.core.fiber.Retainer
 import vexiiriscv.misc.{AdderAggregator, MulSpliter}
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 object MulPlugin extends AreaObject {
@@ -172,7 +174,7 @@ class MulPlugin(val layer : LaneLayer,
         untilOffset = if(stepId == 0) untilOffsetS0 else Integer.MAX_VALUE
       )
       // Generate the hardware corresponding to every addersSpec
-      val adders = addersSpec.map(_.craft(sourceToSignal.mapValues(this(_)).toMap)).map(insert(_))
+      val adders = addersSpec.map(_.craft(sourceToSignal.view.mapValues(this(_)).toMap)).map(insert(_))
 
       // Setup the iteration variables for the next step
       sourcesSpec = addersSpec.map(_.toSource()).toList
