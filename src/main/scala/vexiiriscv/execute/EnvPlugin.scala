@@ -98,7 +98,7 @@ class EnvPlugin(layer : LaneLayer,
         PrivilegeMode.S -> True,
         PrivilegeMode.U -> Bool(!ps.implementSupervisor)
       )
-      if (ps.p.withHypervisor) wfiMapping += (
+      if (ps.p.withHypervisor) wfiMapping ++= Seq(
         PrivilegeMode.VS -> !ps.logic.harts(0).h.status.vtw,
         PrivilegeMode.VU -> False
       )
@@ -109,7 +109,7 @@ class EnvPlugin(layer : LaneLayer,
       if (ps.p.withSupervisor) vmaKoMapping += (
         PrivilegeMode.S -> ps.logic.harts(0).m.status.tvm
       )
-      if (ps.p.withHypervisor) vmaKoMapping += (
+      if (ps.p.withHypervisor) vmaKoMapping ++= Seq(
         PrivilegeMode.VS -> ps.logic.harts(0).h.status.vtvm,
         PrivilegeMode.VU -> True
       )
