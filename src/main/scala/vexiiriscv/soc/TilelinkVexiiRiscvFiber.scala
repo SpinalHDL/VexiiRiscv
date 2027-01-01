@@ -114,7 +114,7 @@ class TilelinkVexiiRiscvFiber(val plugins : ArrayBuffer[Hostable]) extends Area 
   }
 
   // Add the plugins to bridge the CPU toward Tilelink
-  plugins.foreach {
+  plugins.toList.foreach {
     case p: FetchCachelessPlugin => plugins += new FetchCachelessTileLinkPlugin(iBus)
     case p: FetchL1Plugin => plugins += new FetchL1TileLinkPlugin(iBus)
     case p: LsuCachelessPlugin => plugins += new LsuCachelessTileLinkPlugin(dBus)
