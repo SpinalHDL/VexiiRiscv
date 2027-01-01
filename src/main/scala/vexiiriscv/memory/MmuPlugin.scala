@@ -15,6 +15,7 @@ import vexiiriscv.misc.{PerformanceCounterService, PipelineBuilderPlugin, Privil
 import vexiiriscv.riscv.{CSR, PrivilegeMode}
 import vexiiriscv.riscv.Riscv._
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 case class MmuStorageLevel(id : Int,
@@ -115,7 +116,7 @@ class MmuTlbStorage(
       address.assignDontCare()
       data.assignDontCare()
 
-      for((way, sel) <- (ways, mask.asBools).zipped){
+      for((way, sel) <- ways.zip(mask.asBools)){
         way.write(address, data, sel)
       }
     }
@@ -468,7 +469,7 @@ class MmuPlugin(var spec : MmuSpec,
         ADDRESS_EXTENSION := requireMmuLockup.mux(ps.req.PRE_ADDRESS(VIRTUAL_WIDTH-1), False)
         BYPASS_TRANSLATION := !requireMmuLockup
         WAYS_OH       := oh
-        (WAYS_PHYSICAL, entries.map(_.physicalAddressFrom(ps.req.PRE_ADDRESS))).zipped.foreach(_ := _)
+        WAYS_PHYSICAL.lazyZip(entries.map(_.physicalAddressFrom(ps.req.PRE_ADDRESS))).foreach(_ := _)
       }
     }
 

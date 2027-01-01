@@ -8,6 +8,7 @@ import spinal.lib.misc.pipeline._
 import vexiiriscv.decode
 import vexiiriscv.riscv.{IntRegFile, MicroOp, Riscv}
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -112,7 +113,7 @@ class IntFormatPlugin(val lane : ExecuteLanePlugin) extends FiberPlugin {
         val sign = signeds.nonEmpty generate new Area{
           val widths = signeds.filter(_ < to).distinctLinked
           val sels = widths.map(bitId => raw(bitId-1))
-          val mapping = (widths.map(widthsToId), sels).zipped.toSeq
+          val mapping = widths.map(widthsToId).lazyZip(sels).toSeq
           val value = SIGNED && WIDTH_ID.muxListDc(mapping)
         }
 

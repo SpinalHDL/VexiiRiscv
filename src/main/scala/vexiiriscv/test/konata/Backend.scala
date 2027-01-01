@@ -38,7 +38,7 @@ class End(at : Long, lane: Int, name : String) extends Command(at){
 }
 
 class Instruction(){
-  var id = -1l
+  var id = -1L
   var ptr = 0
   val elements = ArrayBuffer[Command]()
   def nextAt = elements(ptr).at
@@ -56,7 +56,7 @@ class Instruction(){
 }
 
 class Thread{
-  var cycleLock = -1l
+  var cycleLock = -1L
 }
 
 /**
@@ -83,8 +83,8 @@ class Backend(f : File) {
   val threads = ArrayBuffer[Thread]()
   val pendings = mutable.HashMap[Long, mutable.ArrayBuffer[Instruction]]()
 
-  var cycle = 0l
-  var idAlloc = 0l
+  var cycle = 0L
+  var idAlloc = 0L
 
   def insert(i : Instruction) = if(i.nonEmpty) {
     val buf = pendings.getOrElseUpdate(i.nextAt, new mutable.ArrayBuffer[Instruction]())
@@ -96,7 +96,7 @@ class Backend(f : File) {
 
   def refresh(): Unit = {
     val cycleEnd = if(threads.nonEmpty) threads.map(_.cycleLock).min else cycle
-    var skips = 0l
+    var skips = 0L
 
     while(cycle != cycleEnd && pendings.nonEmpty){
       skips += 1

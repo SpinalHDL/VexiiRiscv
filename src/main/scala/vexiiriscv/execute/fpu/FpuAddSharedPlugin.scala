@@ -11,6 +11,7 @@ import vexiiriscv.execute._
 import vexiiriscv.regfile.{RegFileWriter, RegFileWriterService}
 import vexiiriscv.riscv._
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -107,7 +108,7 @@ class FpuAddSharedPlugin(lane: ExecuteLanePlugin,
       when(isValid) {
         assert(CountOne(GROUP_OH) <= 1)
       }
-      for ((at, sel) <- (uopsAt.keys, GROUP_OH.asBools).zipped) {
+      for ((at, sel) <- uopsAt.keys.lazyZip(GROUP_OH.asBools)) {
         sel := (for (port <- ports; (portAt, i) <- port.cmd.ats.zipWithIndex; if portAt == at) yield port.cmd.at(i)).orR
       }
     }

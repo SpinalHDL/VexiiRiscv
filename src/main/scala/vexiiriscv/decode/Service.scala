@@ -22,11 +22,11 @@ trait DecoderService {
   def covers() : scala.collection.Seq[Masked] //List of all instruction implemented
 
   def addMicroOpDecoding[T <: BaseType](microOp: MicroOp, key : Payload[T], value: T) : Unit = addMicroOpDecoding(microOp, DecodeList(key -> value))
-  def addMicroOpDecoding(microOp: MicroOp, decoding: DecodeListType)
+  def addMicroOpDecoding(microOp: MicroOp, decoding: DecodeListType): Unit
   def addMicroOpDecodingDefault(key : Payload[_ <: BaseType], value : BaseType) : Unit
-  def addDecodingLogic(body : DecodingCtx => Unit)
-  def addIllegalCheck(body : CtrlLaneApi => Bool)
-  def addVirtualInstructionCheck(body : CtrlLaneApi => Bool)
+  def addDecodingLogic(body : DecodingCtx => Unit): Unit
+  def addIllegalCheck(body : CtrlLaneApi => Bool): Unit
+  def addVirtualInstructionCheck(body : CtrlLaneApi => Bool): Unit
 }
 
 /**

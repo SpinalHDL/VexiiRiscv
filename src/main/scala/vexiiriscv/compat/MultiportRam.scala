@@ -45,7 +45,7 @@ case class RamAsyncMwXor[T <: Data](payloadType : HardType[T], depth : Int, writ
   val rawType = HardType(Bits(rawBits bits))
   val ram = List.fill(writePorts)(Mem.fill(depth)(rawType))
 
-  val writes = for((port, storage) <- (io.writes, ram).zipped) yield new Area{
+  val writes = for((port, storage) <- io.writes.zip(ram)) yield new Area{
     val values = ram.filter(_ != storage).map(_.readAsync(port.address))
     val xored = (port.data.asBits :: values).reduceBalancedTree(_ ^ _)
     storage.write(
@@ -136,7 +136,7 @@ case class RamAsyncMwMux[T <: Data](payloadType : HardType[T],
     readPorts   = readPorts
   )
 
-  val writes = for((port, storage, loc) <- (io.writes, ram, location.io.writes).zipped) yield new Area{
+  val writes = for(((port, storage), loc) <- io.writes.zip(ram).zip(location.io.writes)) yield new Area{
     storage.write(
       enable = port.valid,
       address = port.address,
@@ -147,7 +147,7 @@ case class RamAsyncMwMux[T <: Data](payloadType : HardType[T],
     loc.data := U(ram.indexOf(storage))
   }
 
-  val reads = for((port, loc) <- (io.read, location.io.read).zipped) yield new Area{
+  val reads = for((port, loc) <- io.read.zip(location.io.read)) yield new Area{
     loc.cmd.valid := port.cmd.valid
     loc.cmd.payload := port.cmd.payload
 
@@ -167,7 +167,7 @@ case class RamSyncMwXor[T <: Data](payloadType : HardType[T], depth : Int, write
   val rawType = HardType(Bits(rawBits bits))
   val ram = List.fill(writePorts)(Mem.fill(depth)(rawType))
 
-  val writes = for((port, storage) <- (io.writes, ram).zipped) yield new Area{
+  val writes = for((port, storage) <- io.writes.zip(ram)) yield new Area{
     val values = ram.filter(_ != storage).map(_.readAsync(port.address))
     val xored = (port.data.asBits :: values).reduceBalancedTree(_ ^ _)
     storage.write(
@@ -205,7 +205,7 @@ case class RamSyncMwMux[T <: Data](payloadType : HardType[T],
     readPorts   = readPorts
   )
 
-  val writes = for((port, storage, loc) <- (io.writes, ram, location.io.writes).zipped) yield new Area{
+  val writes = for(((port, storage), loc) <- io.writes.zip(ram).zip(location.io.writes)) yield new Area{
     storage.write(
       enable = port.valid,
       address = port.address,
@@ -216,7 +216,7 @@ case class RamSyncMwMux[T <: Data](payloadType : HardType[T],
     loc.data := U(ram.indexOf(storage))
   }
 
-  val reads = for((port, loc) <- (io.read, location.io.read).zipped) yield new Area{
+  val reads = for((port, loc) <- io.read.zip(location.io.read)) yield new Area{
     val reads  = ram.map(_.readSync(port.cmd.payload, port.cmd.fire))
     val addressReg = RegNextWhen(port.cmd.payload, port.cmd.fire)
 
@@ -315,14 +315,14 @@ class MultiPortWritesSymplifier(onlyTagged : Boolean = false) extends PhaseMemBl
         ).setCompositeName(mem).addMemTags(mem.getTags().toSeq).io
       }
 
-      for((dst, src) <- (io.writes, writes).zipped){
+      for((dst, src) <- io.writes.zip(writes)){
         dst.valid.assignFrom(src.writeEnable)
         dst.address.assignFrom(src.address)
         dst.data.assignFrom(src.data)
       }
 
 
-      for((reworked, old) <- (io.read, readsAsync).zipped){
+      for((reworked, old) <- io.read.zip(readsAsync)){
         reworked.cmd.payload.assignFrom(old.address)
         wrapConsumers(typo, old, reworked.rsp)
       }
@@ -348,14 +348,14 @@ class MultiPortWritesSymplifier(onlyTagged : Boolean = false) extends PhaseMemBl
         readPorts   = readsSync.size
       ).setCompositeName(mem)
 
-      for((dst, src) <- (c.io.writes, writes).zipped){
+      for((dst, src) <- c.io.writes.zip(writes)){
         dst.valid.assignFrom(src.writeEnable)
         dst.address.assignFrom(src.address)
         dst.data.assignFrom(src.data)
       }
 
 
-      for((reworked, old) <- (c.io.read, readsSync).zipped){
+      for((reworked, old) <- c.io.read.zip(readsSync)){
         reworked.cmd.valid.assignFrom(old.readEnable)
         reworked.cmd.payload.assignFrom(old.address)
         wrapConsumers(typo, old, reworked.rsp)
@@ -392,7 +392,7 @@ class MultiPortReadSymplifier extends PhaseMemBlackboxing{
       c.io.write.data.assignFrom(typo.writes.head.data)
 
 
-      for((reworked, old) <- (c.io.read, readsAsync).zipped){
+      for((reworked, old) <- c.io.read.zip(readsAsync)){
         reworked.cmd.payload.assignFrom(old.address)
         wrapConsumers(typo, old, reworked.rsp)
       }
@@ -426,7 +426,7 @@ class MemReadDuringWriteHazardPhase extends PhaseMemBlackboxing{
         when(hazard){
           mask match {
             case null => readed.assignDontCare()
-            case mask => for((data, sel) <- (readed.subdivideIn(widthOf(mask) slices), mask.asBools).zipped){
+            case mask => for((data, sel) <- readed.subdivideIn(widthOf(mask) slices).zip(mask.asBools)){
               when(sel){ data.assignDontCare() }
             }
           }

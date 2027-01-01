@@ -25,7 +25,7 @@ import scala.util.Random
 class Regression extends MultithreadedFunSuite(sys.env.getOrElse("VEXIIRISCV_REGRESSION_THREAD_COUNT", "0").toInt){
   val cpuCount = sys.env.getOrElse("VEXIIRISCV_REGRESSION_CPU_COUNT", "1").toInt
   val testsAdded = mutable.LinkedHashSet[String]()
-  def addTest(param : ParamSimple, args: String): Unit = addTest(param, args.replace("  ", " ").split("\\s+"))
+  def addTest(param : ParamSimple, args: String): Unit = addTest(param, args.replace("  ", " ").split("\\s+").toSeq)
   def addTest(param : ParamSimple, args: Seq[String]): Unit = {
     val paramName = s"${param.getName()}c$cpuCount"
     if(testsAdded.contains(paramName)) return

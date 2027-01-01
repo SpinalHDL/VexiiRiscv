@@ -10,7 +10,7 @@ import vexiiriscv.Global
 
 import scala.collection.mutable.ArrayBuffer
 
-class PcPlugin(var resetVector : BigInt = 0x80000000l) extends FiberPlugin with PcService{
+class PcPlugin(var resetVector : BigInt = 0x80000000L) extends FiberPlugin with PcService{
   case class JumpSpec(bus : Flow[JumpCmd], priority : Int, aggregationPriority : Int) extends Composite(bus) {
     val laneValid = Bool()
   }

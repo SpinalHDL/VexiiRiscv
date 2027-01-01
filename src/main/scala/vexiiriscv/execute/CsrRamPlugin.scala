@@ -9,6 +9,7 @@ import vexiiriscv.Global
 import vexiiriscv.fetch.InitService
 import vexiiriscv.riscv.Riscv
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -138,7 +139,7 @@ class CsrRamPlugin extends FiberPlugin with CsrRamService with InitService {
       port.valid := hit
       port.address := reader(_.address)
       port.data := reader(_.data)
-      (writes, oh.asBools).zipped.foreach(_.ready :=  _)
+      writes.lazyZip(oh.asBools).foreach(_.ready :=  _)
     }
 
     val readLogic = reads.nonEmpty generate new Area{
@@ -152,7 +153,7 @@ class CsrRamPlugin extends FiberPlugin with CsrRamService with InitService {
       val busy = RegNext(port.cmd.valid) init(False)
       port.cmd.valid := oh.orR && !writeLogic.port.valid && !busy
       port.cmd.payload := reads.map(_.address).read(sel)
-      (reads, ohReg.asBools).zipped.foreach(_.ready := _)
+      reads.lazyZip(ohReg.asBools).foreach(_.ready := _)
       reads.foreach(_.data := port.rsp)
     }
 

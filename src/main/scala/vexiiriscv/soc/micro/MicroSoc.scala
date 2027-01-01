@@ -38,7 +38,7 @@ class MicroSoc(p : MicroSocParam) extends Component {
     }
 
     val ram = new tilelink.fabric.RamFiber(p.ramBytes)
-    ram.up at 0x80000000l of mainBus
+    ram.up at 0x80000000L of mainBus
 
     // Handle all the IO / Peripheral things
     val peripheral = new Area {
@@ -92,7 +92,7 @@ class MicroSoc(p : MicroSocParam) extends Component {
     })
 
     val patcher = Fiber patch new Area {
-      p.ramElf.foreach(new Elf(_, p.vexii.xlen).init(ram.thread.logic.mem, 0x80000000l))
+      p.ramElf.foreach(new Elf(_, p.vexii.xlen).init(ram.thread.logic.mem, 0x80000000L))
       println(MemoryConnection.getMemoryTransfers(cpu.dBus).mkString("\n"))
 
       val spiFlash = (p.withSpiFlash && p.withSpiPhy) generate master(peripheral.spiFlash.logic.spi.setAsDirectionLess().toSpi().setName(""))

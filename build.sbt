@@ -18,6 +18,7 @@ def rootGen() = {
     scalacOptions += "-language:reflectiveCalls",
     javaOptions += "-Xss16M",
     libraryDependencies ++= Seq(
+      "org.scala-lang.modules" %% "scala-collection-compat" % "2.12.0",
       "org.scalatest" %% "scalatest" % "3.2.17",
       "org.yaml" % "snakeyaml" % "1.8",
       "net.fornwall" % "jelf" % "0.7.0",

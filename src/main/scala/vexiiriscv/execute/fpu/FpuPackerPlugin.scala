@@ -11,8 +11,10 @@ import vexiiriscv.execute._
 import vexiiriscv.regfile.{RegFileWriter, RegFileWriterService}
 import vexiiriscv.riscv._
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
+
 import vexiiriscv.execute.fpu.FpuUtils.supported
 
 
@@ -103,7 +105,7 @@ class FpuPackerPlugin(val lane: ExecuteLanePlugin,
       valid := reader.oh.orR
       val GROUP_OH = Payload(Bits(uopsAt.size bits))
       assert(CountOne(GROUP_OH) <= 1, "Packing GROUP_OH failure")
-      for((at, sel) <- (uopsAt.keys, GROUP_OH.asBools).zipped){
+      for((at, sel) <- uopsAt.keys.lazyZip(GROUP_OH.asBools)){
         sel := (for(port <- ports; (portAt, i) <- port.cmd.ats.zipWithIndex; if portAt == at) yield port.cmd.at(i)).orR
       }
 

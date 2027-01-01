@@ -145,7 +145,7 @@ trait ExecuteLaneService extends Area {
 
   // Feed the execute lane model with additional information
   def add(layer : LaneLayer) : Unit
-  def setDecodingDefault(key: Payload[_ <: BaseType], value: BaseType)
+  def setDecodingDefault(key: Payload[_ <: BaseType], value: BaseType): Unit
 
   // API which allows to get the pipeline Payload to access the RS1/RS2 hardware values
   def getStageable(r: RfResource): Payload[Bits]
@@ -173,8 +173,8 @@ trait ExecuteLaneService extends Area {
   def getExecuteAge(at : Int) = getCtrlAge(at + executeAt)
 
   // Flow control API
-  def freezeIt()(implicit loc: Location)
-  def freezeWhen(cond: Bool)(implicit loc: Location)
+  def freezeIt()(implicit loc: Location): Unit
+  def freezeWhen(cond: Bool)(implicit loc: Location): Unit
   def isFreezed(): Bool
   def atRiskOfFlush(executeId : Int) : Bool
 

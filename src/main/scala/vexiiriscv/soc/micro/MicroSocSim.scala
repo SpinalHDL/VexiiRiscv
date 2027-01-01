@@ -82,8 +82,8 @@ object MicroSocSim extends App{
 
     if(elfFile != null) {
       val elf = new Elf(elfFile, p.vexii.xlen)
-      elf.load(dut.system.ram.thread.logic.mem, 0x80000000l, true)
-      if(p.withSpiFlash) elf.loadArray(spiFlash.content, 0x20000000l, true)
+      elf.load(dut.system.ram.thread.logic.mem, 0x80000000L, true)
+      if(p.withSpiFlash) elf.loadArray(spiFlash.content, 0x20000000L, true)
       probe.backends.foreach(_.loadElf(0, elfFile))
     }
   }

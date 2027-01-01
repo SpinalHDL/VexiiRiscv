@@ -16,6 +16,7 @@ import vexiiriscv.execute._
 import vexiiriscv.fetch.{InitService}
 import vexiiriscv.riscv.Riscv.{RVA, RVC}
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 object LsuL1 extends AreaObject {
@@ -378,7 +379,7 @@ class LsuL1Plugin(val lane : ExecuteLaneService,
       for (slot <- slots) {
         // Slots get priority over free slots
         val freeFiltred = slots.map(_.free).patch(slot.id, Nil, 1)
-        (slot.priority.asBools, freeFiltred).zipped.foreach(_ clearWhen (_))
+        slot.priority.asBools.lazyZip(freeFiltred).foreach(_ clearWhen (_))
 
         when(push.valid && free(slot.id)) {
           slot.valid := True
@@ -551,7 +552,7 @@ class LsuL1Plugin(val lane : ExecuteLaneService,
       for (slot <- slots) {
         // Slots get priority over free slots
         val freeFiltred = slots.map(_.free).patch(slot.id, Nil, 1)
-        (slot.priority.asBools, freeFiltred).zipped.foreach(_ clearWhen (_))
+        slot.priority.asBools.lazyZip(freeFiltred).foreach(_ clearWhen (_))
 
         when(free(slot.id) && push.valid) {
           slot.valid := True

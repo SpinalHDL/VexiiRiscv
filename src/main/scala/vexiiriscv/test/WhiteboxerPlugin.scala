@@ -284,10 +284,10 @@ class WhiteboxerPlugin(withOutputs : Boolean) extends FiberPlugin{
       val candidatesCount = wrap(CountOne(dispatch.logic.candidates.map(_.ctx.valid)))
       val dispatchFeedCount = CountOne(dispatch.logic.feeds.map(_.isValid))
 
-      val executeFreezedCounter = wrap(Counter(1l << 60l, executeFreezed).value)
-      val dispatchHazardsCounter = wrap(Counter(1l << 60l, dispatchHazards).value)
-      val candidatesCountCounters = (0 to dispatch.logic.candidates.size).map(id => wrap(Counter(1l << 60l, candidatesCount === id).value))
-      val dispatchFeedCounters = (0 to dispatch.logic.feeds.size).map(id => wrap(Counter(1l << 60l, dispatchFeedCount === id).value))
+      val executeFreezedCounter = wrap(Counter(1L << 60L, executeFreezed).value)
+      val dispatchHazardsCounter = wrap(Counter(1L << 60L, dispatchHazards).value)
+      val candidatesCountCounters = (0 to dispatch.logic.candidates.size).map(id => wrap(Counter(1L << 60L, candidatesCount === id).value))
+      val dispatchFeedCounters = (0 to dispatch.logic.feeds.size).map(id => wrap(Counter(1L << 60L, dispatchFeedCount === id).value))
     }
 
     val trap = new Area {
@@ -320,7 +320,7 @@ class WhiteboxerPlugin(withOutputs : Boolean) extends FiberPlugin{
       val interrupts = new InterruptsProxy()
       val wfi = self.wfi.simProxy()
 
-      def interrupt(hartId : Int, intId : Int, value : Boolean)
+      def interrupt(hartId : Int, intId : Int, value : Boolean): Unit
 
       class InterruptChecker(hartId : Int, pin: Bool, id: Int) {
         val proxy = pin.simProxy()

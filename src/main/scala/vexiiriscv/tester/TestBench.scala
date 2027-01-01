@@ -97,7 +97,7 @@ object TestBench extends App {
     }
     val regions = ArrayBuffer(
       new PmaRegion{
-        override def mapping: AddressMapping = SizeMapping(0x80000000l, (1l << param.physicalWidth) - 0x80000000l)
+        override def mapping: AddressMapping = SizeMapping(0x80000000L, (1L << param.physicalWidth) - 0x80000000L)
         override def transfers: MemoryTransfers = M2sTransfers(
           get = SizeRange.all,
           putFull = SizeRange.all
@@ -106,7 +106,7 @@ object TestBench extends App {
         override def isExecutable: Boolean = true
       },
       new PmaRegion{
-        override def mapping: AddressMapping = SizeMapping(0x10000000l, 0x10000000l)
+        override def mapping: AddressMapping = SizeMapping(0x10000000L, 0x10000000L)
         override def transfers: MemoryTransfers = M2sTransfers(
           get = SizeRange.all,
           putFull = SizeRange.all
@@ -161,7 +161,7 @@ object TestBench extends App {
     new TestBenchDut((0 until cpuCount).map(hartId => paramToPlugins(param, hartId * param.hartCount, cpuCount * param.hartCount)))
   }
 
-  def doIt(param : ParamSimple = new ParamSimple()) {
+  def doIt(param : ParamSimple = new ParamSimple()): Unit = {
     val testOpt = new TestOptions()
     var cpuCount = 1
 
@@ -215,7 +215,7 @@ class TestOptions {
   var withRvlsCheck = withRvls
   var failAfter, passAfter = Option.empty[Long]
   var startSymbol = Option.empty[String]
-  var startSymbolOffset = 0l
+  var startSymbolOffset = 0L
   val hartStartSymbol = mutable.Map[Int, String]()
   val bins = ArrayBuffer[(Long, File)]()
   val u32s = ArrayBuffer[(Long, Int)]()
@@ -486,7 +486,7 @@ class TestOptions {
         hartIds.map(hartId => hartId -> overrides.getOrElse(hartId, formatSymbol(default, hartId))).toMap
       def symbolAddresses(names : collection.Map[Int, String]) = hartIds.map { hartId =>
         val addresses = loadedElfs.flatMap { elf =>
-          Option(elf.getELFSymbol(names(hartId))).map(symbol => (xlen == 32).mux(symbol.st_value & 0xFFFFFFFFl, symbol.st_value))
+          Option(elf.getELFSymbol(names(hartId))).map(symbol => (xlen == 32).mux(symbol.st_value & 0xFFFFFFFFL, symbol.st_value))
         }.toSet
         hartId -> addresses
       }.toMap
@@ -742,7 +742,7 @@ class TestOptions {
       val readAgent = new Axi4ReadOnlySlaveAgent(axi, cd, withReadInterleaveInBurst = false, withArReordering = true){
         arDriver.setFactor(dbusReadyFactor)
         rDriver.setFactor(dbusReadyFactor)
-        val addresses = Array.fill(64)(0l)
+        val addresses = Array.fill(64)(0L)
         var bytes = Array.fill(64)(Array.fill(axi.config.dataWidth / 8)(0.toByte))
         override def readByte(address: BigInt, id : Int) : Byte = {
           val offset = (address-addresses(id)).toInt
@@ -757,8 +757,8 @@ class TestOptions {
         }
       }
       val writeMonitor = new Axi4WriteOnlyMonitor(axi, cd){
-        val addresses = Array.fill(64)(0l)
-        val caches = Array.fill(64)(0l)
+        val addresses = Array.fill(64)(0L)
+        val caches = Array.fill(64)(0L)
         var bytes = Array.fill[Array[Byte]](64)(null)
         override def onWriteStart(address: BigInt, id: Int, size: Int, len: Int, burst: Int, cache : Int) = {
           addresses(id) = address.toLong
@@ -905,7 +905,7 @@ class TestOptions {
                 scMiss = !hit
               }
               case amoOp => {
-                def bytesToLong(a : Array[Byte]) = a.zipWithIndex.map{case (v, i) => (v.toLong & 0xFFl) << i*8}.reduce(_ | _) << cmd.bytes*8 >> cmd.bytes*8
+                def bytesToLong(a : Array[Byte]) = a.zipWithIndex.map{case (v, i) => (v.toLong & 0xFFL) << i*8}.reduce(_ | _) << cmd.bytes*8 >> cmd.bytes*8
                 val memBytes = new Array[Byte](cmd.bytes); error = read(memBytes, 0)
 
                 if(!error){
@@ -1038,7 +1038,7 @@ class TestOptions {
         var maxPending = 3
         val rspQueue = mutable.Queue[CfuRsp => Unit]()
         val cmdMonitor = StreamMonitor(bus.cmd, cd){ i =>
-          val result = (i.inputs(0).toLong + i.inputs(1).toLong + i.function_id.toLong) & 0xFFFFFFFFl
+          val result = (i.inputs(0).toLong + i.inputs(1).toLong + i.function_id.toLong) & 0xFFFFFFFFL
           val id = i.request_id.toInt
           rspQueue += { o =>
             o.outputs(0) #= result

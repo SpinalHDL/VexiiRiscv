@@ -140,7 +140,7 @@ class DecoderPlugin(var decodeAt : Int) extends FiberPlugin with DecoderService 
         }
       }
       if(Riscv.RVF || Riscv.RVD){
-        for (x <- 1 to 3; y <- 1 to 3) getDecodingSpec(NEED_FPU).addNeeds(Masked(0x73 + (x << 20) + (y << 12), 0xFFF0307Fl), Masked.one)
+        for (x <- 1 to 3; y <- 1 to 3) getDecodingSpec(NEED_FPU).addNeeds(Masked(0x73 + (x << 20) + (y << 12), 0xFFF0307FL), Masked.one)
       }
     }
 

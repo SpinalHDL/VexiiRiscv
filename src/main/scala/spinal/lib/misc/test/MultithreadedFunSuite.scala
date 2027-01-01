@@ -44,11 +44,11 @@ class MultithreadedFunSuite(threadCount : Int) extends AnyFunSuite {
     }
   }
 
-  def testMp(testName: String, testTags: Tag*)(testFun: => Unit) {
+  def testMp(testName: String, testTags: Tag*)(testFun: => Unit): Unit = {
     val job = new Job(testFun)
     super.test(testName, testTags :_*)(job.join())
   }
-  protected def testSingleThread(testName: String, testTags: Tag*)(testFun: => Unit) {
+  protected def testSingleThread(testName: String, testTags: Tag*)(testFun: => Unit): Unit = {
     super.test(testName, testTags :_*)(testFun)
   }
 }

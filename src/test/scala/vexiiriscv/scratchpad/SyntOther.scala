@@ -87,7 +87,7 @@ class EFX_COMB4(LUTMASK: Int, MODE: String) extends BlackBox {
     def block(a: UInt, b: UInt, cin: Bool) = new Area{
       val cat = a @@ b
       val c = cRom(cat)
-      val p = (a.asBools, b.asBools).zipped.map(_ ^ _).andR
+      val p = a.asBools.zip(b.asBools).map { case (x, y) => x ^ y }.andR
 //      val cout = (cin && p) | c
       val bb = new EFX_COMB4(0xC2EC, "ARITH")
       bb.I0 := p

@@ -13,7 +13,9 @@ import vexiiriscv.misc.{TrapReason, TrapService}
 import vexiiriscv.regfile.RegfileService
 import vexiiriscv.riscv.{CSR, Const, IMM, IntRegFile, RD, RS1, Riscv, Rvi}
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
+
 import vexiiriscv.riscv.Riscv._
 import vexiiriscv.schedule.{DispatchPlugin, ReschedulePlugin}
 
@@ -232,7 +234,7 @@ class CsrAccessPlugin(val layer : LaneLayer,
         val busTrapCodeReg = RegNext(bus.decode.trapCode)
 
         IDLE whenIsActive {
-          (interface.sels.values, sels.values).zipped.foreach(_ := _)
+          interface.sels.values.lazyZip(sels.values).foreach(_ := _)
           when(onDecodeDo) {
             when(!trap && !bus.decode.trap) {
               when(!bus.decode.fence) {
@@ -371,7 +373,7 @@ class CsrAccessPlugin(val layer : LaneLayer,
           val onWritesAlways = onWrites.filter(!_.onlyOnFire)
           val onWritesFire = onWrites.filter(_.onlyOnFire)
 
-          def doIt() {
+          def doIt(): Unit = {
             if (onWritesAlways.nonEmpty) when(onWritesDo && interface.sels(csrFilter)) {
               onWritesAlways.foreach(_.body())
             }

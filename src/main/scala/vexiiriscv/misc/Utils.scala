@@ -29,7 +29,7 @@ class Reservation{
     e
   }
 
-  def build(){
+  def build(): Unit = {
     for(e <- model){
       e.win := !model.filter(_.priority < e.priority).map(_.take).orR
     }
@@ -268,7 +268,7 @@ object AdderAggregator {
       val muls = splitsSpec.map(_.toMulU(a, b, cw))
       val sourceToSignal = mutable.LinkedHashMap[AdderAggregator.Source, UInt]()
       var sourcesSpec = splitsSpec.map(s => AdderAggregator.Source(s, cw)).toList
-      for((s, m) <- (sourcesSpec, muls).zipped) sourceToSignal(s) = m
+      for((s, m) <- sourcesSpec.zip(muls)) sourceToSignal(s) = m
 
       var stepCounter = 0
       class Step() extends Area {
@@ -279,7 +279,7 @@ object AdderAggregator {
         }
         val adders = addersSpec.map(_.craft(sourceToSignal))
         sourcesSpec = addersSpec.map(_.toSource()).toList
-        for ((s, m) <- (sourcesSpec, adders).zipped) sourceToSignal(s) = m
+        for ((s, m) <- sourcesSpec.zip(adders)) sourceToSignal(s) = m
         println(addersSpec.mkString("\n"))
         println("------------")
         stepCounter += 1
