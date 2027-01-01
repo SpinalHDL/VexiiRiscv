@@ -66,7 +66,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
   var enabled = true
   var trace = true
   var checkLiveness = true
-  var livenessThreshold = 32000l
+  var livenessThreshold = 32000L
   var backends = ArrayBuffer[TraceBackend]()
   val commitsCallbacks = ArrayBuffer[(Int, Long) => Unit]()
   val autoStoreBroadcast = cpu.host.get[LsuCachelessPlugin].nonEmpty
@@ -158,7 +158,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
     statsCycleOffset = cycle
   }
 
-  var statsCycleOffset = 0l
+  var statsCycleOffset = 0L
   def getStats(): String = {
     val str = new StringBuilder()
     str ++= "### Stats ###\n"
@@ -201,9 +201,9 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
   def xlenExtends(value: Long) = if (xlen == 32) (value << 32) >> 32 else value
 
   class JbStats(){
-    var count = 0l
-    var failed = 0l
-    var taken = 0l
+    var count = 0L
+    var failed = 0L
+    var taken = 0L
 
     def clear(): Unit = {
       count = 0
@@ -222,12 +222,12 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
     val fetch = Array.fill(1 << fetchIdWidth)(new FetchCtx())
     val decode = Array.fill(1 << decodeIdWidth)(new DecodeCtx())
     val microOp = Array.fill(1 << microOpIdWidth)(new MicroOpCtx())
-    var lastUopId = -1l
+    var lastUopId = -1L
 
     var microOpRetirePtr, microOpAllocPtr = 0
-    var lastCommitAt = 0l
+    var lastCommitAt = 0L
 
-    var commits = 0l
+    var commits = 0L
 
     val pendingTraps = mutable.Queue[(Boolean, Int, Int)]()
 
@@ -254,7 +254,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
         config.vmidWidth = cpu.host.get[MmuCtrlPlugin].map(_.p.vmidWidth).getOrElse(0)
         tracer.newCpuMemoryView(hartId, 16, 1 << Decode.STORE_ID_WIDTH)
         tracer.newCpu(hartId = hartId, config = config, memoryViewId = hartId)
-        val pc = if(xlen == 32) 0x80000000l else 0x80000000l
+        val pc = if(xlen == 32) 0x80000000L else 0x80000000L
         tracer.setPc(hartId, pc)
       }
     }
@@ -272,21 +272,21 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
     var laneId = 0
     var fetchId = -1
     val spawnAts = mutable.LinkedHashMap[Int, Long]()
-    var pc = 0l
+    var pc = 0L
   }
 
 
   class MicroOpCtx() {
     var fetchId = -1
     var decodeId = -1
-    var spawnAt = -1l
-    var issueAt = -1l
+    var spawnAt = -1L
+    var issueAt = -1L
     val executeAts = mutable.LinkedHashMap[Int, Long]()
     var executeLaneId = -1
-    var completionAt = -1l
-    var flushAt = -1l
-    var retireAt = -1l
-    var instruction = -1l
+    var completionAt = -1L
+    var flushAt = -1L
+    var retireAt = -1L
+    var instruction = -1L
 
     def spawned = spawnAt != -1
     def done = !spawned || retireAt != -1 || flushAt != -1
@@ -307,7 +307,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
     var csrWriteData = Array.empty[Byte]
     var csrReadData = Array.empty[Byte]
 
-    var lsuAddress = -1l
+    var lsuAddress = -1L
     var lsuLen = 0
     var lsuAmo = false
     var storeValid = false
@@ -322,7 +322,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
 
 
     def traceT2s(cycle : Long) = cycle match {
-      case 0l => ""
+      case 0L => ""
       case v => v.toString
     }
     def toKonata(hart : HartCtx): Unit = {
@@ -375,13 +375,13 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
     def clear() {
       fetchId = -1
       decodeId = -1
-      spawnAt = -1l
-      issueAt = -1l
+      spawnAt = -1L
+      issueAt = -1L
       executeAts.clear()
       executeLaneId = -1
-      completionAt = -1l
-      flushAt = -1l
-      retireAt = -1l
+      completionAt = -1L
+      flushAt = -1L
+      retireAt = -1L
 
       trap = false
       commit = false
@@ -746,7 +746,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
     }
   }
 
-  var cycle = 1l
+  var cycle = 1L
   cpu.clockDomain.onSamplings {
     if(enabled) {
       checkPipelines()
@@ -754,7 +754,7 @@ class VexiiRiscvProbe(cpu : VexiiRiscv, kb : Option[konata.Backend], var withRvl
       if(!autoStoreBroadcast) checkBroadcasts()
       checkTraps()
     }
-    cycle += 1l
-    if ((cycle & 0x3FFFl) == 0) flush()
+    cycle += 1L
+    if ((cycle & 0x3FFFL) == 0) flush()
   }
 }

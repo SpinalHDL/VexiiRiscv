@@ -92,12 +92,12 @@ class SocConfig(){
   var withAPlic = false
   var axiLiteForce32 = true
   var deviceMapping = mutable.LinkedHashMap[String, BigInt](
-    "clint"   -> 0xF0010000l,
-    "plic"    -> 0xF0C00000l,
-    "aplic_m" -> 0xF0C00000l,
-    "aplic_s" -> 0xF0E00000l,
-    "imsic_m" -> 0xF1000000l,
-    "imsic_s" -> 0xF1200000l,
+    "clint"   -> 0xF0010000L,
+    "plic"    -> 0xF0C00000L,
+    "aplic_m" -> 0xF0C00000L,
+    "aplic_s" -> 0xF0E00000L,
+    "imsic_m" -> 0xF1000000L,
+    "imsic_s" -> 0xF1200000L,
   )
 
   def dmaAddressWidth = if(vexiiParam.physicalWidth <= 32) 32 else 64

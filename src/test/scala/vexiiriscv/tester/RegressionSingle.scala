@@ -264,17 +264,17 @@ class RegressionSingle(compiled : SimCompiled[TestBenchDut],
   def fpuTest(name : String, vector : String, testId : Int) = {
     val args = newArgs()
     args.name(s"fpu/${name}_${vector}_${testId}")
-    args.loadBin(0x90000000l, s"${nsf.getAbsolutePath}/baremetal/fpu_test/vector/${vector}.bin")
+    args.loadBin(0x90000000L, s"${nsf.getAbsolutePath}/baremetal/fpu_test/vector/${vector}.bin")
     args.loadElf(s"${nsf.getAbsolutePath}/baremetal/fpu_test/build/${archLinux}/fpu_test.elf")
     val testCount = (0x50000 * fpuTestFactor).toInt
-    args.loadU32(0xA0000000l, testCount)
-    args.loadU32(0xA0000004l, testId)
-    args.failAfter(500000000l*fpuTestFactor*(List("sqrt", "div").exists(name.contains).mux(30,1)) toLong)
+    args.loadU32(0xA0000000L, testCount)
+    args.loadU32(0xA0000004L, testId)
+    args.failAfter(500000000L*fpuTestFactor*(List("sqrt", "div").exists(name.contains).mux(30,1)) toLong)
   }
   def fpuTest3() = {
     val args = newArgs()
     args.name(s"fpu/fpu_test3")
-    args.loadBin(0x90000000l, s"${nsf.getAbsolutePath}/baremetal/fpu_test/vector/f32.bin")
+    args.loadBin(0x90000000L, s"${nsf.getAbsolutePath}/baremetal/fpu_test/vector/f32.bin")
     args.loadElf(s"${nsf.getAbsolutePath}/baremetal/fpu_test3/build/${archLinux}/fpu_test3.elf")
     args.failAfter(500000000)
     setSymbolForHart0Only(args)
@@ -445,12 +445,12 @@ class RegressionSingle(compiled : SimCompiled[TestBenchDut],
     }
     val path = s"ext/NaxSoftware/buildroot/images/$arch"
     val args = newArgs()
-    args.failAfter(20000000000l)
+    args.failAfter(20000000000L)
     args.name("buildroot")
-    args.loadBin(0x80000000l, s"$path/fw_jump.bin")
-    args.loadBin(0x80F80000l, s"$path/linux.dtb")
-    args.loadBin(0x80400000l, s"$path/Image")
-    args.loadBin(0x81000000l, s"$path/rootfs.cpio")
+    args.loadBin(0x80000000L, s"$path/fw_jump.bin")
+    args.loadBin(0x80F80000L, s"$path/linux.dtb")
+    args.loadBin(0x80400000L, s"$path/Image")
+    args.loadBin(0x81000000L, s"$path/rootfs.cpio")
     hartIds.foreach { hartId => args.hartRegister(s"$hartId=x10=$hartId,x11=0x80F80000") }
 
     args.fsmGetc("buildroot login:")

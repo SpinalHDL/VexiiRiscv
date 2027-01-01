@@ -58,7 +58,7 @@ object ParamSimple{
 
   val defaultPma = List[PmaRegion](
     new PmaRegionImpl(
-      mapping = SizeMapping(0x80000000l, 0x80000000l),
+      mapping = SizeMapping(0x80000000L, 0x80000000L),
       isMain = true,
       isExecutable = true,
       transfers = M2sTransfers(
@@ -67,7 +67,7 @@ object ParamSimple{
       )
     ),
     new PmaRegionImpl(
-      mapping = SizeMapping(0x10000000l, 0x10000000l),
+      mapping = SizeMapping(0x10000000L, 0x10000000L),
       isMain = false,
       isExecutable = true,
       transfers = M2sTransfers(
@@ -110,7 +110,7 @@ class ParamSimple() {
   var asidWidth = 0
   var vmidWidth = 0
   var physicalWidth = 32
-  var resetVector = 0x80000000l
+  var resetVector = 0x80000000L
   var decoders = 1
   var lanes = 1
   var decoderAt = 1

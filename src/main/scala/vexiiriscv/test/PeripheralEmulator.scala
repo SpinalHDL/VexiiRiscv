@@ -44,8 +44,8 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
   def mtime : BigInt = (getClintTime() + timeOffset) & timerMask
   val cmb = new {
     var mem : SparseMemory = null
-    var address = 0l
-    var data = 0l
+    var address = 0L
+    var data = 0L
   }
 
   mei.foreach(_ #= false)
@@ -130,7 +130,7 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
           if (hartId >= cmp.length) return true
           (data.size, wordOffset) match {
             case (4, 0) => cmp(hartId) = (cmp(hartId) & BigInt("FFFFFFFF00000000", 16)) | (raw & BigInt("00000000FFFFFFFF", 16))
-            case (4, 4) => cmp(hartId) = (cmp(hartId) & 0xFFFFFFFFl) | ((raw & 0xFFFFFFFFl) << 32)
+            case (4, 4) => cmp(hartId) = (cmp(hartId) & 0xFFFFFFFFL) | ((raw & 0xFFFFFFFFL) << 32)
             case (8, 0) => cmp(hartId) = raw & BigInt("FFFFFFFFFFFFFFFF", 16)
             case _ => return true
           }
@@ -149,7 +149,7 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
         case IO_FAULT_ADDRESS => {
           return true
         }
-        case CMB_ADDRESS => cmb.address = v & 0xFFFFFFFFl
+        case CMB_ADDRESS => cmb.address = v & 0xFFFFFFFFL
         case CMB_DATA => {
           val dut = data
           val ref = cmb.mem.readBytes(cmb.address, data.size)

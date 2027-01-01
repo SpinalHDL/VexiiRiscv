@@ -184,7 +184,7 @@ object ElfMapper extends App{
     val size = s.st_size
 //    println(f"${base}%08x ${size}%08x ${s.getName}")
     for(i <- 0 until size.toInt){
-      mapping((base + i) & 0xFFFFFFFFl) = s
+      mapping((base + i) & 0xFFFFFFFFL) = s
     }
   }
   var sh = elf.elf.getDynamicSymbolTableSection
@@ -219,7 +219,7 @@ object ElfMapper extends App{
     var counter = 0
     var hits = mutable.HashMap[Long, Int]()
   }
-  var unknown = 0l
+  var unknown = 0L
   for (line <- source.getLines()) {
     val splits = line.split(" ")
     val pc = BigInt(splits(0), 16).toLong

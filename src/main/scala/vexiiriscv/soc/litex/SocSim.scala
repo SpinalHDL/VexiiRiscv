@@ -104,7 +104,7 @@ object SocSim extends App{
 
   val compiled = SimConfig.allOptimisation.withConfig(spinalConfig).withFstWave.compile(new Soc(socConfig))
   dualSim match {
-    case true => DualSimTracer.withCb(compiled, window = 5000000 * 10000l, seed=seed)(test)
+    case true => DualSimTracer.withCb(compiled, window = 5000000 * 10000L, seed=seed)(test)
     case false => compiled.doSimUntilVoid(seed=seed) { dut => disableSimWave(); test(dut, f => f) }
   }
 
@@ -114,8 +114,8 @@ object SocSim extends App{
 
     //Load pass / fail symbol from the elfs
     val withPass = passSymbolName.nonEmpty
-    var passPc = -1l
-    var failPc = -1l
+    var passPc = -1L
+    var failPc = -1L
     for (elfName <- elfs) {
       val elf = new Elf(elfName, socConfig.vexiiParam.xlen)
       if(passSymbolName.nonEmpty){
@@ -156,9 +156,9 @@ object SocSim extends App{
       autoRegions()
       for(backend <- traceBackends) backend.setPc(hartId, vexiiParam.resetVector)
       trace = false
-      livenessThreshold = 21000l // Because reset controllers hold the system quite a bit
+      livenessThreshold = 21000L // Because reset controllers hold the system quite a bit
 
-      if(passPc != -1l || failPc != -1l) {
+      if(passPc != -1L || failPc != -1L) {
         commitsCallbacks += { (hartId, pc) =>
           if (pc == passPc) delayed(1)(simSuccess())
           if (pc == failPc) delayed(1)(simSuccess())
@@ -216,7 +216,7 @@ object SocSim extends App{
     // Implements a very minimal model of the Litex peripherals, enough to get linux to run (serial port without interrupts)
     val onPbusLitex = litexPeripheral generate new Area {
       val axi = dut.system.patcher.pBus
-      val UART_REG            = 0xF0001000l
+      val UART_REG            = 0xF0001000L
       val UART_REG_RXTX		    = UART_REG + 0*4
       val UART_REG_TXFULL		  = UART_REG + 1*4
       val UART_REG_RXEMPTY  	= UART_REG + 2*4
@@ -293,7 +293,7 @@ object SocSim extends App{
         wDriver.factor = 0.9f
         bDriver.transactionDelay = () => 1
       }
-      var bytesAccess = 0l
+      var bytesAccess = 0L
       new Axi4WriteOnlyMonitor(axi.aw, axi.w, axi.b, dut.cpuCd) {
         override def onWriteByte(address: BigInt, data: Byte, id: Int): Unit = ddrMemory.write(address.toLong, data)
         override def onWriteStart(address: BigInt, id: Int, size: Int, len: Int, burst: Int, cache : Int): Unit = {

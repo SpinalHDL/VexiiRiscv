@@ -78,7 +78,7 @@ class TlTbTop(p : TlTbParam) extends Component {
     var perfBus: Node = null
     val l2 = (perfBus == null && l2Enable) generate new Area {
       val cache = new CacheFiber(withCtrl = true)
-      cache.parameter.selfFlush = new SelfFLush(0x80004000l, 0x80006000l, 100)
+      cache.parameter.selfFlush = new SelfFLush(0x80004000L, 0x80006000L, 100)
       cache.parameter.cacheWays = l2Ways
       cache.parameter.cacheBytes = l2Bytes
       cache.up << cBus
@@ -115,7 +115,7 @@ class TlTbTop(p : TlTbParam) extends Component {
         )
       )
     )
-    mBus.node at SizeMapping(0x80000000l, 0x80000000l) of perfBus
+    mBus.node at SizeMapping(0x80000000L, 0x80000000L) of perfBus
     mBus.node.addTags(PMA.MAIN, PMA.EXECUTABLE)
 
     // Handle all the IO / Peripheral things
@@ -148,7 +148,7 @@ class TlTbTop(p : TlTbParam) extends Component {
         ),
         S2mParameters(Nil)
       )
-      eBus.node at SizeMapping(0x10000000l, 0x1000) of ioBus
+      eBus.node at SizeMapping(0x10000000L, 0x1000) of ioBus
 
       val vexiiBindings = vexiis.map( vexii => new Area {
         val onPlic = vexii.bind(plic)
@@ -206,7 +206,7 @@ object TlTbSim extends App{
   val compiled = sim.withFstWave.compile(new TlTbTop(p))
 
 
-  DualSimTracer.withCb(compiled, window = 200000 * 10000l, seed = 42, dualSimEnable = dualSim){ (dut, onTrace) =>
+  DualSimTracer.withCb(compiled, window = 200000 * 10000L, seed = 42, dualSimEnable = dualSim){ (dut, onTrace) =>
 //    val fr = getForbiddenRandom()
 //    val fri = fr.get()
     dut.cd100.forkStimulus()
@@ -245,19 +245,19 @@ object TlTbSim extends App{
     }
 
 
-    val mem = SparseMemory(seed = 0, randOffset = 0x80000000l)
+    val mem = SparseMemory(seed = 0, randOffset = 0x80000000L)
     val ma = new MemoryAgent(dut.main.mBus.node.bus, dut.mainResetCtrl.cd , seed = 0, randomProberFactor = 0.2f, memArg = Some(mem))(null)
     ma.driver.driver.setFactor(0.8f)
     val checker = if (ma.monitor.bus.p.withBCE) Checker(ma.monitor)
 
     if(elf != null) {
       val ef = new Elf(elf, 32)
-      ef.load(mem, 0x80000000l)
+      ef.load(mem, 0x80000000L)
       onVexiis.foreach(_.probe.backends.foreach(_.loadElf(0, elf)))
     }
 
     for ((offset, file) <- bins) {
-      mem.loadBin(offset-0x80000000l, file)
+      mem.loadBin(offset-0x80000000L, file)
       if (withRvlsCheck) rvls.loadBin(offset, file)
       tracerFile.foreach(_.loadBin(offset, file))
     }

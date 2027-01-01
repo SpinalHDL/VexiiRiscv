@@ -631,7 +631,7 @@ class PrivilegedPlugin(val p : PrivilegedParam, val hartIds : Seq[Int]) extends 
           } // MRO Hardware thread ID.Machine Trap Setup
         }
 
-        val misaExt = misaIds.map(1l << _).reduce(_ | _)
+        val misaExt = misaIds.map(1L << _).reduce(_ | _)
         val misaMxl = XLEN.get match {
           case 32 => BigInt(1) << XLEN.get - 2
           case 64 => BigInt(2) << XLEN.get - 2

@@ -24,7 +24,7 @@ class TesterPlugin extends FiberPlugin{
     }
   }
 
-  class Lsfr(width : Int = 32, mask : BigInt = BigInt(0xC0000401l), seed : BigInt = BigInt(0xC0000401l)) extends Area{
+  class Lsfr(width : Int = 32, mask : BigInt = BigInt(0xC0000401L), seed : BigInt = BigInt(0xC0000401L)) extends Area{
     val value = Reg(Bits(width bits)) init(seed)
     val enable = Bool()
     when(enable){
