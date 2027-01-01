@@ -589,7 +589,7 @@ object RegressionSingle extends App{
     test(s"${ps.hashCode()}c${config.cpuCount}", TestBench.makeDut(ps, config.cpuCount), dutArgs, config)
   }
 
-  def test(args : String) : Unit = test(args.split(" "))
+  def test(args : String) : Unit = test(args.split(" ").toSeq)
   def test(args : Seq[String]): Unit = {
     val param = new ParamSimple()
     val config = new RegressionSingleConfig().fromEnv()
@@ -615,7 +615,7 @@ object RegressionSingle extends App{
   }
 
   try {
-    test(args)
+    test(args.toSeq)
   }catch {
     case e : Throwable => System.exit(1)
   }

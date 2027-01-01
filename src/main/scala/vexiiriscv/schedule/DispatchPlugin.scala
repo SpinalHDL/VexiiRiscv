@@ -194,7 +194,7 @@ class DispatchPlugin(var dispatchAt : Int,
             regFiles += v.rf
           }
         }
-        val regFilesList = regFiles.toArray
+        val regFilesList = regFiles.toList
 
         val readAtsSorted: List[Int] = readAts.toList.sortWith(_ < _)
         val chunks = readAtsSorted.zip((readAtsSorted.map(_ - 1) :+ 100).tail)
