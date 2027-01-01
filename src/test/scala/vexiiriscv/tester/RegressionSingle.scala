@@ -496,7 +496,7 @@ class RegressionSingle(compiled : SimCompiled[TestBenchDut],
   val tp = new File(compiled.simConfig.getTestPath(""))
   FileUtils.forceMkdir(tp)
   val argsFile = new BufferedWriter(new FileWriter(new File(tp, "args")))
-  argsFile.write(dutArgs.map(v => if (v.contains(" ")) '"' + v + '"' else v).mkString(" "))
+  argsFile.write(dutArgs.map(v => if (v.contains(" ")) "\"" + v + "\"" else v).mkString(" "))
   argsFile.close()
 
   for(args <- testArgs){
@@ -518,7 +518,7 @@ class RegressionSingle(compiled : SimCompiled[TestBenchDut],
       val job = new AsyncJob(toStdout = false, logsPath = testPath)({
         FileUtils.forceMkdir(testPath)
         val argsFile = new BufferedWriter(new FileWriter(new File(testPath, "args")))
-        argsFile.write(args.args.map(v => if(v.contains(" ")) '"' + v + '"' else v).mkString(" "))
+        argsFile.write(args.args.map(v => if(v.contains(" ")) "\"" + v + "\"" else v).mkString(" "))
         argsFile.close()
 
         t.test(compiled)
@@ -575,7 +575,7 @@ object RegressionSingle extends App{
         case t : Throwable => {
           FileUtils.forceMkdir(new File("regression"))
           val argsFile = new BufferedWriter(new FileWriter(f))
-          argsFile.write(dutArgs.map(v => if (v.contains(" ")) '"' + v + '"' else v).mkString(" "))
+          argsFile.write(dutArgs.map(v => if (v.contains(" ")) "\"" + v + "\"" else v).mkString(" "))
           argsFile.close()
           throw t;
         }
