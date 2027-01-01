@@ -15,6 +15,7 @@ import vexiiriscv.misc.{PerformanceCounterService, PipelineBuilderPlugin, Privil
 import vexiiriscv.riscv.{CSR, PrivilegeMode}
 import vexiiriscv.riscv.Riscv._
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 class ShadowMmuPlugin(var spec : MmuSpec,
@@ -167,7 +168,7 @@ class ShadowMmuPlugin(var spec : MmuSpec,
         ADDRESS_EXTENSION := False
         BYPASS_TRANSLATION := !requireMmuLockup
         WAYS_OH       := oh
-        (WAYS_PHYSICAL, entries.map(_.physicalAddressFrom(ps.req.PRE_ADDRESS))).zipped.foreach(_ := _)
+        WAYS_PHYSICAL.lazyZip(entries.map(_.physicalAddressFrom(ps.req.PRE_ADDRESS))).foreach(_ := _)
       }
     }
 

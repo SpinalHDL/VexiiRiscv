@@ -6,6 +6,7 @@ import spinal.lib.misc.pipeline._
 import vexiiriscv.decode.{Decode, DecoderService}
 import vexiiriscv.riscv.{IntRegFile, RS1, RS2, Riscv, Rvk}
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 /**
@@ -251,7 +252,7 @@ class Aes32ZknPlugin(
     uopRetainer.release()
 
     // Hardware
-    def BANK0 = (AesZknPlugin.TE0, AesZknPlugin.SBOX_INV).zipped.map((te0, inv) => (te0.toLong) | (inv.toLong << 24))
+    def BANK0 = AesZknPlugin.TE0.lazyZip(AesZknPlugin.SBOX_INV).map((te0, inv) => (te0.toLong) | (inv.toLong << 24))
     def BANK1 =  AesZknPlugin.TD0
 
     val onRead = new el.Execute(readAt) {

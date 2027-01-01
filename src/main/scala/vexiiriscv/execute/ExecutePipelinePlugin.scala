@@ -54,7 +54,7 @@ class ExecutePipelinePlugin() extends FiberPlugin with PipelineService{
     val ctrls = idToCtrl.toList.sortBy(_._1).map(_._2)
     freeze.valid := freeze.requests.orR
     ctrls.last.down.ready := !freeze.valid
-    val sc = for ((from, to) <- (ctrls, ctrls.tail).zipped) yield new StageLink(from.down, to.up).withoutCollapse()
+    val sc = for ((from, to) <- ctrls.zip(ctrls.tail)) yield new StageLink(from.down, to.up).withoutCollapse()
     val connectors = (sc ++ ctrls).toSeq
   }
 }

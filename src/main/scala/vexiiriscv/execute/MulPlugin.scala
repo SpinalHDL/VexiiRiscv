@@ -152,7 +152,7 @@ class MulPlugin(val layer : LaneLayer,
     var sourcesSpec = mul.splits.map(s => AdderAggregator.Source(s, finalWidth)).toList
     // sourceToSignal will allow to retrieve the hardware signal from a sourcesSpec element
     val sourceToSignal = mutable.LinkedHashMap[AdderAggregator.Source, Payload[UInt]]()
-    for((s, m) <- (sourcesSpec, mul.VALUES).zipped) sourceToSignal(s) = m
+    for((s, m) <- sourcesSpec.zip(mul.VALUES)) sourceToSignal(s) = m
 
     // revertResult is the elaboration states which allows to resign the result of the unsigned multiplier
     // along the steps (instead of doing the whole resign on the last stage)
@@ -176,7 +176,7 @@ class MulPlugin(val layer : LaneLayer,
 
       // Setup the iteration variables for the next step
       sourcesSpec = addersSpec.map(_.toSource()).toList
-      for ((s, m) <- (sourcesSpec, adders).zipped) sourceToSignal(s) = m
+      for ((s, m) <- sourcesSpec.zip(adders)) sourceToSignal(s) = m
       if(splitWidthB == 1) {
         println(addersSpec.mkString("\n"))
         println("------------")

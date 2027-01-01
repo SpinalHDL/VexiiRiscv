@@ -106,7 +106,7 @@ class AlignerPlugin(fetchAt : Int,
       case class ReadCtxSpec(first : Seq[ReadCtxFirst], usage : Bits, ctx : SliceCtx)
       val readCtxs = ArrayBuffer[ReadCtxSpec]()
       def readCtx(slices : Seq[Int], oh : Bits, usage : Bits) : SliceCtx = readCtxs.addRet(ReadCtxSpec(
-        (slices, oh.asBools).zipped.toSeq.map(e => ReadCtxFirst(e._1, e._2)),
+        slices.zip(oh.asBools).map(e => ReadCtxFirst(e._1, e._2)),
         usage,
         SliceCtx()
       )).ctx

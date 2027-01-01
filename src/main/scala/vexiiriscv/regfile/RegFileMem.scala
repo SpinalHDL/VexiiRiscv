@@ -35,12 +35,12 @@ class RegFileMem(rfpp : RegFilePortParam,
   io.writes.foreach(e => assert(!e.withReady))
 
   val conv = RamMwIo(Bits(rfpp.dataWidth bits), 1 << rfpp.addressWidth, writesParameter.size, readsParameter.size).setAsDirectionLess()
-  for((to, from) <- (conv.writes, io.writes).zipped){
+  for((to, from) <- conv.writes.zip(io.writes)){
     to.valid := from.valid
     to.address := from.address
     to.data := from.data
   }
-  for ((to, from) <- (conv.read, io.reads).zipped) {
+  for ((to, from) <- conv.read.zip(io.reads)) {
     to.cmd.valid := from.valid
     to.cmd.payload := from.address
     from.data := to.rsp

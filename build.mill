@@ -18,6 +18,7 @@ trait VexiiRiscvCross extends SbtModule with CrossSbtModule {
   override def scalacOptions = super.scalacOptions() ++ modulePluginOptions()
 
   override def mvnDeps = Seq(
+    mvn"org.scala-lang.modules::scala-collection-compat:2.12.0",
     mvn"org.scalatest::scalatest:3.2.17",
     mvn"org.yaml:snakeyaml:1.8",
     mvn"net.fornwall:jelf:0.7.0",

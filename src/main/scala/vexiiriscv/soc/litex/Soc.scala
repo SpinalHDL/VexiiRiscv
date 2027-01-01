@@ -521,7 +521,7 @@ class Soc(c : SocConfig) extends Component {
 
             Fiber build new Area {
               val llcBuses = llcLsuPlugins.map(_.logic.llcBus)
-              for((input, bus) <- (arbiter.io.inputs, llcBuses).zipped) {
+              for((input, bus) <- arbiter.io.inputs.zip(llcBuses)) {
                 input.cmd << bus.cmd
                 bus.rsp << input.rsp
               }

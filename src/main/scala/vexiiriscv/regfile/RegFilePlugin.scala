@@ -15,6 +15,7 @@ import vexiiriscv.decode.Decode
 import vexiiriscv.fetch.InitService
 import vexiiriscv.riscv.RegfileSpec
 
+import scala.collection.compat._
 import scala.collection.mutable.ArrayBuffer
 
 /**
@@ -118,7 +119,7 @@ class RegFilePlugin(var spec : RegfileSpec,
         bus.data    := OhMux.or(oh, sorted.map(_.port.data))
         bus.hartId  := OhMux.or(oh, sorted.map(_.port.hartId))
         bus.uopId   := OhMux.or(oh, sorted.map(_.port.uopId))
-        for((element, enable) <- (sorted, oh).zipped){
+        for((element, enable) <- sorted.zip(oh)){
           if(element.withReady) element.port.ready := enable
         }
       }
@@ -141,8 +142,8 @@ class RegFilePlugin(var spec : RegfileSpec,
       val io = !latchBased generate fpga.io
     }
 
-    (regfile.io.reads, reads).zipped.foreach(_ <> _)
-    (regfile.io.writes, writeMerges.map(_.bus)).zipped.foreach(_ <> _)
+    regfile.io.reads.lazyZip(reads).foreach(_ <> _)
+    regfile.io.writes.lazyZip(writeMerges.map(_.bus)).foreach(_ <> _)
 
     val masker = maskReadDuringWrite generate new Area{
       for(r <- regfile.io.reads) {

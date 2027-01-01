@@ -5,6 +5,7 @@ import spinal.core.sim._
 import spinal.lib.bus.tilelink
 import spinal.lib.sim.SparseMemory
 
+import scala.collection.compat._
 import scala.collection.mutable
 import scala.collection.mutable.ArrayBuffer
 
@@ -153,7 +154,7 @@ abstract class PeripheralEmulator(mei : scala.collection.Seq[Bool], sei : scala.
         case CMB_DATA => {
           val dut = data
           val ref = cmb.mem.readBytes(cmb.address, data.size)
-          if((dut, ref).zipped.exists(_ != _)){
+          if(dut.lazyZip(ref).exists(_ != _)){
             println("CMB write mismatch")
             simFailure()
           }
